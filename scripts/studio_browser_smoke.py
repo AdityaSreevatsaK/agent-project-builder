@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import argparse
 import tempfile
 import threading
 from pathlib import Path
@@ -11,6 +12,9 @@ from aet_scaffolder.studio import make_server
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--managed", action="store_true", help="Also provision and interact with a real mock agent")
+    args = parser.parse_args()
     from playwright.sync_api import expect, sync_playwright
 
     with tempfile.TemporaryDirectory(prefix="aet-browser-") as temp:
@@ -65,6 +69,32 @@ def main() -> None:
                     assert "AET_OLLAMA_MODEL=qwen2.5:0.5b" in (
                         root / "browser-ollama" / ".env.example").read_text(encoding="utf-8")
                     assert page.request.get(origin + "/api/job").status == 401
+                    expect(page.locator("#agent-start")).to_be_disabled()
+                    if args.managed:
+                        page.locator("#framework").select_option("LangGraph")
+                        page.locator("#template").select_option("tool-agent")
+                        page.locator("#provider").select_option("mock")
+                        page.locator("#name").fill("browser-managed")
+                        page.locator("#provision").check()
+                        page.locator("#review").click()
+                        expect(page.locator("#plan")).to_contain_text("browser-managed")
+                        page.locator("#consent").check()
+                        page.locator("#execute").click()
+                        expect(page.locator("#status")).to_contain_text("browser-managed", timeout=15000)
+                        expect(page.locator("#status")).to_contain_text("passed", timeout=720000)
+                        expect(page.locator("#agent-start")).to_be_enabled()
+                        page.locator("#agent-start").click()
+                        expect(page.locator("#agent-status")).to_have_text("running", timeout=40000)
+                        page.locator("#question").fill("order status ORD-1001")
+                        page.locator("#ask").click()
+                        expect(page.locator("#answer")).to_contain_text("shipped", timeout=15000)
+                        # The generated HTTP server itself requires a private key.
+                        agent = server.studio_state.agent
+                        assert page.request.get(f"http://127.0.0.1:{agent.port}/health").status == 401
+                        assert page.request.post(origin + "/api/agent/ask", data={"question": "test"}).status == 403
+                        page.locator("#agent-stop").click()
+                        expect(page.locator("#agent-status")).to_have_text("stopped")
+                        assert agent.ended.is_set()
                 finally:
                     browser.close()
         finally:
