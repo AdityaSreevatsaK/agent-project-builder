@@ -9,6 +9,12 @@ agentkit studio --workspace .
 
 Open the private URL printed by Studio (do not share it). Select the framework, template, provider and a new project name. Review the plan, approve filesystem changes and package downloads, then generate. All four templates and 23 declared provider configurations are available for generation. Mock projects can also create a fresh project-local .venv, install development dependencies from PyPI, run pip check, run generated tests and launch a temporary loopback server for a synthetic HTTP smoke test. The server stops after verification.
 
+## Python selection and provider settings
+
+Studio starts with its own Python interpreter available. Add another trusted executable using `agentkit studio --workspace . --python /absolute/path/to/python` (repeat --python for multiple interpreters), or opt in to probing absolute PATH entries with --discover-python. Only Python 3.11 and 3.12 are supported. Discovery is bounded and skips relative PATH entries and Windows Store aliases. No Python installation is performed automatically. Only enable discovery if you trust your PATH. Select a listed interpreter before reviewing the plan. The interpreter path is rechecked before provisioning. Exported configuration intentionally omits machine-specific interpreter IDs.
+
+Ollama projects support an optional local model identifier. Other providers still use the generated configuration examples; Studio does not collect credentials or make live provider calls.
+
 For a headless equivalent, preview without writes:
 
 ~~~bash
@@ -34,8 +40,8 @@ Loopback binding, an unguessable session token, strict Host/Origin validation, n
 
 ## Verification
 
-The standard branch CI retains its existing four-platform test matrix. The Python 3.12 Linux and Windows legs additionally exercise the shared Studio lifecycle through the headless CLI, with real isolated installation, generated tests and a temporary localhost HTTP probe. These checks do not constitute an independent developer trial or automated browser acceptance.
+The standard branch CI retains its existing four-platform test matrix. The Python 3.12 Linux and Windows legs additionally exercise the shared Studio lifecycle through the headless CLI, with real isolated installation, generated tests and a temporary localhost HTTP probe. The Python 3.12 jobs also run an actual Chromium browser workflow for compatible selections, import/export, explicit approval, source generation, session reload and unauthenticated API rejection. This is automated browser acceptance, not an independent developer trial.
 
 ## Outstanding milestones
 
-Configuration import accepts the exported version-1 JSON and still requires fresh plan review and approval. Automatic resume, persistent agent launch, provider-specific form fields, interpreter discovery, deployment profiles, browser automation, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.
+Configuration import accepts the exported version-1 JSON (with optional Ollama model) and still requires fresh plan review and approval. Automatic resume, persistent agent launch, cloud-provider-specific form fields, wider interpreter discovery (including Windows launcher registry), deployment profiles, broader browser coverage, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.

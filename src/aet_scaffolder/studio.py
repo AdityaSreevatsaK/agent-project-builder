@@ -167,7 +167,10 @@ def make_server(workspace: Workspace, port: int = 8765) -> ThreadingHTTPServer:
                 self._json(401, {"error": "Studio session required"})
                 return
             if path == "/api/capabilities":
-                self._json(200, {"templates": capabilities(), "workspace": str(state.workspace.root)})
+                self._json(200, {"templates": capabilities(), "workspace": str(state.workspace.root),
+                                 "interpreters": state.workspace.interpreters.public(),
+                                 "default_interpreter": state.workspace.interpreters.default,
+                                 "rejected_interpreters": state.workspace.interpreters.rejected})
             elif path == "/api/job":
                 self._json(200, state.snapshot())
             else:
@@ -221,10 +224,12 @@ def make_server(workspace: Workspace, port: int = 8765) -> ThreadingHTTPServer:
     return server
 
 
-def serve(workspace: str, port: int = 8765, *, open_browser: bool = True) -> None:
+def serve(workspace: str, port: int = 8765, *, open_browser: bool = True,
+          python_paths: tuple[str, ...] = (), discover_python: bool = False) -> None:
     if not 0 <= port <= 65535:
         raise ValueError("Invalid port")
-    with make_server(Workspace(workspace), port) as server:
+    with make_server(Workspace(workspace, python_paths=python_paths,
+                               discover_python=discover_python), port) as server:
         url = f"http://127.0.0.1:{server.server_port}/#{server.studio_state.token}"
         print("Open this private Studio URL in your browser:", url, flush=True)
         if open_browser:

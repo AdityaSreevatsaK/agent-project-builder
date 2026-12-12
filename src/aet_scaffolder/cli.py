@@ -26,11 +26,15 @@ def main(argv: list[str] | None = None) -> int:
     studio.add_argument("--workspace", default=".", help="Existing trusted parent directory")
     studio.add_argument("--port", type=int, default=8765)
     studio.add_argument("--no-browser", action="store_true")
+    studio.add_argument("--python", action="append", default=[], help="Add an absolute trusted Python executable (repeatable)")
+    studio.add_argument("--discover-python", action="store_true", help="Probe Python executables on trusted absolute PATH entries")
     build = subparsers.add_parser("build", help="Plan or execute the shared project lifecycle")
     build.add_argument("name")
     build.add_argument("--workspace", default=".")
     build.add_argument("--template", choices=SUPPORTED_TEMPLATES, default=DEFAULT_TEMPLATE)
     build.add_argument("--provider", choices=SUPPORTED_PROVIDERS, default="mock")
+    build.add_argument("--python", help="Absolute trusted Python executable")
+    build.add_argument("--model", help="Local Ollama model identifier")
     build.add_argument("--provision", action="store_true", help="Plan isolated mock installation and tests")
     build.add_argument("--execute", action="store_true", help="Approve the displayed plan, including package downloads")
     doctor = subparsers.add_parser("doctor", help="Safely inspect generated project files and Python syntax")
@@ -41,18 +45,31 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "studio":
         from .studio import serve
         try:
-            serve(args.workspace, args.port, open_browser=not args.no_browser)
+            serve(args.workspace, args.port, open_browser=not args.no_browser,
+                  python_paths=tuple(args.python), discover_python=args.discover_python)
         except (ValueError, OSError) as exc:
             parser.exit(2, f"error: {exc}\n")
         return 0
     if args.command == "build":
         from .lifecycle import Workspace, make_plan, execute
         try:
-            workspace = Workspace(args.workspace)
-            plan = make_plan(workspace, {
+            workspace = Workspace(args.workspace, python_paths=(args.python,) if args.python else ())
+            config = {
                 "name": args.name, "template": args.template, "provider": args.provider,
                 "provision": args.provision,
-            })
+            }
+            if args.python:
+                import os
+                from pathlib import Path
+                requested = os.path.normcase(os.path.abspath(Path(args.python).expanduser()))
+                matches = [i["id"] for i in workspace.interpreters.public()
+                           if os.path.normcase(i["path"]) == requested]
+                if not matches:
+                    raise ValueError("Requested Python interpreter is unavailable or unsupported")
+                config["interpreter_id"] = matches[0]
+            if args.model is not None:
+                config["model"] = args.model
+            plan = make_plan(workspace, config)
             print(json.dumps(plan, indent=2), flush=True)
             if args.execute:
                 status = execute(workspace, plan, lambda event: print(json.dumps(event), flush=True))

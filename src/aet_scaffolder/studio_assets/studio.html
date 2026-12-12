@@ -8,9 +8,11 @@
 <form id="config"><label>Import saved configuration<input id="import" type="file" accept=".json,application/json"></label><label>Project name<input id="name" required pattern="[a-z][a-z0-9]*(-[a-z0-9]+)*" value="my-agent"></label>
 <div class="columns"><label>Framework<select id="framework"></select></label><label>Template<select id="template"></select></label></div>
 <p id="description" class="muted"></p><label>Provider<select id="provider"></select></label>
+<label id="model-label" hidden>Ollama model (optional)<input id="model" maxlength="128" placeholder="llama3.2:1b"></label>
+<label>Python interpreter<select id="interpreter"></select></label><p id="python-note" class="muted"></p>
 <label class="check"><input type="checkbox" id="provision" checked> Create isolated environment, install from PyPI, run tests and temporary localhost HTTP smoke</label>
 <p class="muted">Provisioning is mock-only. Other providers generate source and example configuration without installation or inference.</p>
-<button type="submit" id="review">Review execution plan</button></form></section>
+<button type="submit" id="review" disabled>Review execution plan</button></form></section>
 <section class="panel" id="plan-section" hidden><h2>02 · Review and approve</h2><pre id="plan"></pre><label class="check"><input type="checkbox" id="consent"> I approve these filesystem operations and any listed package downloads.</label>
 <button id="execute" disabled>Generate project</button> <button id="export" class="secondary">Export configuration</button></section>
 <section class="panel"><h2>03 · Execution</h2><p id="status" role="status">No job started.</p><ol id="events"></ol>
