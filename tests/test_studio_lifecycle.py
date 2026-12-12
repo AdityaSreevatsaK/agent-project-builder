@@ -88,3 +88,17 @@ def test_cli_preview_no_writes(tmp_path, capsys):
     assert main(["build", "preview", "--workspace", str(tmp_path)]) == 0
     assert json.loads(capsys.readouterr().out)["config"]["name"] == "preview"
     assert not (tmp_path / "preview").exists()
+
+
+@pytest.mark.parametrize("template,provider", [
+    (item["template"], provider)
+    for item in capabilities() for provider in item["providers"]
+])
+def test_all_declared_configurations_generate(tmp_path, template, provider):
+    workspace = Workspace(tmp_path)
+    plan = make_plan(workspace, config(template=template, provider=provider))
+    assert plan["network"] == "none"
+    assert plan["declared_runtime_requirements"]
+    assert execute(workspace, plan, lambda e: None) == "passed"
+    assert f"AET_PROVIDER={provider}" in (
+        tmp_path / "studio-demo" / ".env.example").read_text(encoding="utf-8")

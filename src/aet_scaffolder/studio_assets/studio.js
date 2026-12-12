@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const fragment = location.hash.slice(1);
 if (fragment) { sessionStorage.setItem("aet-studio-session", fragment); history.replaceState(null, "", "/"); }
 const token = fragment || sessionStorage.getItem("aet-studio-session") || "";
-let templates = [], approval = null, approvedPlan = null;
+let templates = [], approval = null, approvedPlan = null, revision = 0;
 async function api(path, body) {
   const options = {headers: {Authorization: "Bearer " + token}};
   if (body !== undefined) { options.method = "POST"; options.headers["Content-Type"] = "application/json"; options.body = JSON.stringify(body); }
@@ -25,7 +25,7 @@ function updateProvider() {
   providerChanged();
 }
 function providerChanged() { const mock = $("provider").value === "mock"; $("provision").disabled = !mock; if (!mock) $("provision").checked = false; invalidate(); }
-function invalidate() { approval = null; approvedPlan = null; $("plan-section").hidden = true; $("consent").checked = false; $("execute").disabled = true; }
+function invalidate() { revision++; approval = null; approvedPlan = null; $("plan-section").hidden = true; $("consent").checked = false; $("execute").disabled = true; }
 function configuration() { return {name:$("name").value,template:$("template").value,provider:$("provider").value,provision:$("provision").checked}; }
 $("framework").addEventListener("change", updateTemplates);
 $("template").addEventListener("change", updateProvider);
@@ -33,7 +33,8 @@ $("provider").addEventListener("change", providerChanged);
 $("config").addEventListener("input", invalidate);
 $("config").addEventListener("submit", async event => {
   event.preventDefault(); invalidate(); $("error").textContent = "";
-  try { const data = await api("/api/plan", configuration()); approval = data.approval; approvedPlan = data.plan; $("plan").textContent = JSON.stringify(data.plan,null,2); $("plan-section").hidden = false; } catch (err) { error(err); }
+  const requestedRevision = revision;
+  try { const data = await api("/api/plan", configuration()); if (requestedRevision !== revision) return; approval = data.approval; approvedPlan = data.plan; $("plan").textContent = JSON.stringify(data.plan,null,2); $("plan-section").hidden = false; } catch (err) { error(err); }
 });
 $("consent").addEventListener("change", () => { $("execute").disabled = !approval || !$("consent").checked; });
 $("execute").addEventListener("click", async () => {

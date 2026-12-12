@@ -9,6 +9,8 @@ import os
 import platform
 import subprocess
 import sys
+import tomllib
+from importlib.resources import files
 from pathlib import Path
 from typing import Callable
 
@@ -56,12 +58,17 @@ def make_plan(workspace: Workspace, config: dict) -> dict:
         raise ValueError("Studio currently requires Windows/Linux and Python 3.11 or 3.12")
     if provision and provider != "mock":
         raise ValueError("Provisioning currently supports mock projects only; other providers are generation-only")
+    manifest = tomllib.loads(files("aet_scaffolder").joinpath(
+        "templates", spec.directory, "pyproject.toml").read_text(encoding="utf-8"))
+    requirements = manifest["project"]
     return {
         "schema_version": 1, "config": dict(config), "destination": str(target),
         "interpreter": sys.executable, "python": platform.python_version(),
         "security": "local", "stages": list(STAGES if provision else STAGES[:2]),
         "required_dependencies": sorted(spec.required_dependencies),
-        "expected_files": sorted(set(spec.required_files) | {".aet-template.json", "LICENSE", "NOTICE"}),
+        "declared_runtime_requirements": requirements["dependencies"],
+        "declared_dev_requirements": requirements.get("optional-dependencies", {}).get("dev", []),
+        "expected_minimum_files": sorted(set(spec.required_files) | {".aet-template.json", "LICENSE", "NOTICE"}),
         "network": "PyPI package downloads" if provision else "none",
         "installation": "fresh venv; development dependency ranges (not a production lock)" if provision else "none",
         "inference": "mock only; no external model requests" if provision else "not executed",

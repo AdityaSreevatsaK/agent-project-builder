@@ -41,11 +41,15 @@ class TemplateSpec:
     required_files: tuple[str, ...]
     required_dependencies: frozenset[str]
     required_env_fields: tuple[str, ...]
+    framework: str = ""
+    kind: str = ""
+    endpoint: str = ""
 
 
 _TOOL_AGENT = TemplateSpec(
     name="tool-agent",
     directory="tool_agent",
+    framework="LangGraph", kind="tool", endpoint="/invoke",
     description="Deterministic LangGraph tool routing with optional cloud chat providers",
     providers=_LANGCHAIN_PROVIDERS,
     required_files=(
@@ -61,6 +65,7 @@ _TOOL_AGENT = TemplateSpec(
 _LANGGRAPH_RAG = TemplateSpec(
     name="langgraph-rag",
     directory="langgraph_rag",
+    framework="LangGraph", kind="rag", endpoint="/ask",
     description="Local BM25 RAG with optional cloud chat generation",
     providers=_LANGCHAIN_PROVIDERS,
     required_files=(
@@ -81,6 +86,7 @@ _LANGGRAPH_RAG = TemplateSpec(
 _STRANDS_AGENT = TemplateSpec(
     name="strands-agent",
     directory="strands_agent",
+    framework="AWS Strands", kind="tool", endpoint="/invoke",
     description="Strands agent with offline SDK model and opt-in cloud providers",
     providers=("mock", "bedrock", "openai", "azure-openai", "anthropic"),
     required_files=(
@@ -104,6 +110,7 @@ _STRANDS_AGENT = TemplateSpec(
 _LLAMAINDEX_RAG = TemplateSpec(
     name="llamaindex-rag",
     directory="llamaindex_rag",
+    framework="LlamaIndex", kind="rag", endpoint="/ask",
     description="Native offline LlamaIndex keyword retrieval with optional model synthesis",
     providers=_LANGCHAIN_PROVIDERS,
     required_files=(
@@ -145,18 +152,12 @@ def get_template(name: str) -> TemplateSpec:
 
 def capabilities() -> list[dict]:
     """Serializable capability inventory, derived from the registered templates."""
-    frameworks = {
-        "tool-agent": ("LangGraph", "tool", "/invoke"),
-        "langgraph-rag": ("LangGraph", "rag", "/ask"),
-        "strands-agent": ("AWS Strands", "tool", "/invoke"),
-        "llamaindex-rag": ("LlamaIndex", "rag", "/ask"),
-    }
     return [
         {
             "template": spec.name,
-            "framework": frameworks[spec.name][0],
-            "kind": frameworks[spec.name][1],
-            "endpoint": frameworks[spec.name][2],
+            "framework": spec.framework,
+            "kind": spec.kind,
+            "endpoint": spec.endpoint,
             "description": spec.description,
             "providers": list(spec.providers),
             "verified_python": ["3.11", "3.12"],

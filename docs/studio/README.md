@@ -32,6 +32,10 @@ Add --execute to authorise the plan and package downloads. Without --provision t
 
 Loopback binding, an unguessable session token, strict Host/Origin validation, no CORS, restrictive content security policy, fixed operation catalogue, explicit approval, clean subprocess environments and atomic non-overwriting generation reduce the local threat surface. A virtual environment is not a sandbox. Only trusted bundled templates and package sources should be used. This preview is not intended for shared hosting, untrusted clients or production deployment.
 
+## Verification
+
+The standard branch CI retains its existing four-platform test matrix. The Python 3.12 Linux and Windows legs additionally exercise the shared Studio lifecycle through the headless CLI, with real isolated installation, generated tests and a temporary localhost HTTP probe. These checks do not constitute an independent developer trial or automated browser acceptance.
+
 ## Outstanding milestones
 
 Durable job recovery, process-tree management, provider-specific form fields, interpreter discovery, configuration import, deployment profiles, browser automation, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.
