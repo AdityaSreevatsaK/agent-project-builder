@@ -136,7 +136,11 @@ class StudioState:
                 self.agent_ready = True
                 return self._agent_status()
         except (ValueError, OSError, RuntimeError):
-            self.stop_agent()
+            agent.stop()
+            with self.lock:
+                if self.agent is agent:
+                    self.agent = None
+                    self.agent_ready = False
             raise
 
     def ask_agent(self, question: str) -> dict:

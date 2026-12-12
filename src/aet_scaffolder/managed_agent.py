@@ -40,7 +40,10 @@ async def protected(scope, receive, send):
 sock = socket.socket()
 sock.bind(("127.0.0.1", 0))
 sock.listen(16)
-Path(sys.argv[1]).write_text(str(sock.getsockname()[1]), encoding="ascii")
+port_file = Path(sys.argv[1])
+ready_file = port_file.with_suffix(".tmp")
+ready_file.write_text(str(sock.getsockname()[1]), encoding="ascii")
+os.replace(ready_file, port_file)
 uvicorn.Server(uvicorn.Config(protected, log_level="error", access_log=False,
                               proxy_headers=False, lifespan="on")).run(sockets=[sock])
 """

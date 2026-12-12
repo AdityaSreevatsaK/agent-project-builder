@@ -80,6 +80,7 @@ def main() -> None:
                         expect(page.locator("#plan")).to_contain_text("browser-managed")
                         page.locator("#consent").check()
                         page.locator("#execute").click()
+                        expect(page.locator("#status")).to_contain_text("browser-managed", timeout=15000)
                         expect(page.locator("#status")).to_contain_text("passed", timeout=720000)
                         expect(page.locator("#agent-start")).to_be_enabled()
                         page.locator("#agent-start").click()
