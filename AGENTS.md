@@ -28,6 +28,11 @@
    - Changes to root/generated dependency manifests or the dependency-audit workflow also trigger the existing online advisory audit on PRs. Review its JSON and `pip freeze` evidence: editable local AET packages are explicitly skipped by PyPI advisory lookups. See [14 November 2026 audit](docs/testing/dependency-security-audit-2026-11-14.md).
 8. Merge only after final-head checks pass. Do not bypass or weaken branch protection, silently delete historical work or mix changes with AEA.
 
+## Studio preview
+
+- `agentkit studio` and `agentkit build` use the shared lifecycle in `lifecycle.py`.
+- Keep Studio loopback-only, authenticated, origin-checked and limited to a trusted launch workspace. No arbitrary shell operations, overwrites or live inference. See [Studio boundaries](docs/studio/README.md).
+
 ## Source map
 
 - Generator / manifest / contracts: `src/aet_scaffolder/{cli,generator,registry,validator}.py`.

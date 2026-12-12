@@ -311,6 +311,10 @@ jobs:
           path: corpus-race-stress.json
           if-no-files-found: warn
           retention-days: 90
+      - name: Exercise shared Studio lifecycle with real isolated installation and HTTP smoke
+        if: matrix.python-version == '3.12'
+        timeout-minutes: 20
+        run: python -m aet_scaffolder build studio-ci --workspace "${{ runner.temp }}" --template ${{ matrix.os == 'windows-2025' && 'langgraph-rag' || 'tool-agent' }} --provision --execute
       - name: Benchmark local project generation (not human time saved)
         run: python -m aet_scaffolder.benchmark_cli --runs 3 --warmups 1 --provider mock
       - name: Capture resolved dependency versions (evidence, not a lockfile)

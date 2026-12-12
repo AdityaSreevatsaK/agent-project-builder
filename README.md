@@ -6,6 +6,8 @@
 
 For a guided demo of the other templates, use the [Windows walkthrough](docs/END_TO_END_RUNBOOK.md).
 
+**Graphical preview:** [AET Studio](docs/studio/README.md) launches locally using `agentkit studio --workspace .`. It can generate all registered templates and provision/test mock projects. The existing CLI remains available.
+
 ## What can AET create?
 
 | Template | What it demonstrates |

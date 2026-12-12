@@ -49,7 +49,7 @@ The codebase is appropriate for technical demonstrations, inspection, architectu
 - It does not provide semantic embeddings, vector search or document-level authorisation in its current RAG starters.
 - It does not assert that synthetic mock answers represent LLM quality, safety or reasoning.
 - It does not require cloud credentials, paid API calls, Docker, WSL or an Ollama daemon for the default offline generation and tests.
-- It does not implement enterprise authentication, authorisation, tenancy, secrets management, network policy, cloud deployment infrastructure, rate limits, production SLAs or provider-independent model equivalence.
+- Generated applications have opt-in tenant bearer authentication, isolated RAG corpora and process-local request/concurrency limits. These are not enterprise identity, fine-grained authorisation, distributed quotas, managed secrets, network policy, production SLAs or provider-independent model equivalence. See [the hardened profile](docs/security/hardened-profile.md) and Issue #50.
 - It is **not** the separate **Agent Engineering Accelerator (AEA)**. AEA owns agent evaluation, LLM-as-judge, statistical comparisons, regression analysis and quality gates. Do not transfer AEA functionality into AET without an explicit architectural decision.
 - It does not count passing CI as proof of independent engineer adoption or measurable business productivity.
 
@@ -70,6 +70,10 @@ This scope was formalised in `docs/decisions/0011-scaffolder-focus.md`. Historic
 AET's main API is a CLI. The generated app, not the generator, owns its runtime endpoint contracts. Distinguish **generation-time provider selection** (which writes an example project configuration) from **runtime inference** (which may require optional SDKs, credentials and network access).
 
 An AET-generated project is meant to be independently usable after generation. It contains its own `app/` Python package, `pyproject.toml`, `tests/`, `README.md`, `.env.example`, GitHub Actions CI, Docker reference and licence/notice files. The generated application **must not** secretly depend on importing `aet_scaffolder` at runtime.
+
+## Studio preview
+
+The optional local browser workflow is documented in [AET Studio](docs/studio/README.md). It shares the lifecycle with `agentkit build`; the existing `new` and `doctor` contracts are preserved. Studio provisioning and HTTP smoke are mock-only and are not a production deployment or independent adoption result.
 
 ## 2. Architecture and lifecycle
 
