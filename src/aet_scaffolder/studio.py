@@ -108,7 +108,7 @@ class StudioState:
 
     def request_cancel(self) -> dict:
         with self.lock:
-            if self.job and self.job["status"] == "running":
+            if not self.closed and self.job and self.job["status"] == "running":
                 self.cancel.set()
                 self.job["cancel_requested"] = True
                 self.store.save(self.job)
