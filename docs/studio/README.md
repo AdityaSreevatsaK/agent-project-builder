@@ -23,10 +23,10 @@ Add --execute to authorise the plan and package downloads. Without --provision t
 - Existing projects are never overwritten, reused or removed. Failed projects are retained; choose a fresh name for retry. Inspect the generated README for manual recovery.
 - Installation is from PyPI using development dependency ranges, not a hashed production lock. Offline inference does not imply offline installation. Corporate mirrors, offline wheelhouses and locked Studio installation are deferred.
 - Live providers are generation-only; credentials and actual model connectivity are not checked. No paid inference is initiated.
-- Progress is actual stage status, polled from the local server. Tab reconnection restores the current job while Studio remains running. State is not persisted across backend restarts. Cancellation is cooperative between stages; a current subprocess may run until its timeout. Complete process-tree cancellation and recovery are future work.
+- Progress is actual stage status, polled from the local server. Tab reconnection restores the current job while Studio remains running. The last job and stage events are journalled in the workspace .aet-studio directory. Only one Studio session may hold that workspace journal at a time. An unfinished job is marked interrupted on restart; it is never automatically resumed. Cancellation and timeouts stop owned subprocesses using a Linux process group or a Windows Job Object. Abrupt Linux backend termination can still leave children running; inspect the retained project and processes before retrying.
 - Studio never launches a persistent generated application; follow the project's README to run it manually.
 - Logs expose stage/exit status, not raw child output. For detailed diagnostics rerun the failed stage manually in the generated project environment.
-- Use the same printed URL again if a session becomes invalid. If the port is busy, use --port 0 for an automatically assigned port. Ctrl+C stops the Studio server and requests cancellation at the next stage boundary.
+- Use the same printed URL again if a session becomes invalid. If the port is busy, use --port 0 for an automatically assigned port. Ctrl+C stops the Studio server and requests cancellation of owned subprocesses. Generation itself remains atomic and completes before cancellation takes effect.
 
 ## Security
 
@@ -38,4 +38,4 @@ The standard branch CI retains its existing four-platform test matrix. The Pytho
 
 ## Outstanding milestones
 
-Durable job recovery, process-tree management, provider-specific form fields, interpreter discovery, configuration import, deployment profiles, browser automation, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.
+Configuration import accepts the exported version-1 JSON and still requires fresh plan review and approval. Automatic resume, persistent agent launch, provider-specific form fields, interpreter discovery, deployment profiles, browser automation, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.

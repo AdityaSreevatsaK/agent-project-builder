@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from .lifecycle import Workspace, execute, make_plan
 from .registry import capabilities
+from .job_store import JobStore
 
 
 class StudioState:
@@ -21,13 +22,20 @@ class StudioState:
         self.token = secrets.token_urlsafe(32)
         self.lock = threading.Lock()
         self.pending = None
-        self.job = None
+        self.store = JobStore(workspace.root)
+        try:
+            self.job = self.store.load()
+        except BaseException:
+            self.store.close()
+            raise
         self.cancel = threading.Event()
+        self.worker = None
+        self.closed = False
 
     def preview(self, config: dict) -> dict:
         with self.lock:
-            if self.job and self.job["status"] == "running":
-                raise ValueError("A job is already running")
+            if self.closed or (self.job and self.job["status"] == "running"):
+                raise ValueError("Studio is closing or a job is already running")
             plan = make_plan(self.workspace, config)
             key = secrets.token_urlsafe(24)
             self.pending = (key, plan, time.monotonic() + 600)
@@ -35,8 +43,8 @@ class StudioState:
 
     def start(self, approval: str) -> dict:
         with self.lock:
-            if self.job and self.job["status"] == "running":
-                raise ValueError("A job is already running")
+            if self.closed or (self.job and self.job["status"] == "running"):
+                raise ValueError("Studio is closing or a job is already running")
             if not self.pending or not isinstance(approval, str):
                 raise ValueError("Review a fresh plan")
             key, plan, expiry = self.pending
@@ -48,7 +56,13 @@ class StudioState:
             self.cancel.clear()
             self.job = {"id": secrets.token_hex(12), "status": "running", "events": [],
                         "destination": plan["destination"], "plan": plan}
-            threading.Thread(target=self._worker, args=(plan,), daemon=False).start()
+            try:
+                self.store.save(self.job)
+            except (ValueError, OSError):
+                self.job["status"] = "failed"
+                raise
+            self.worker = threading.Thread(target=self._worker, args=(plan,), daemon=False)
+            self.worker.start()
             return self.snapshot_locked()
 
     def snapshot_locked(self) -> dict:
@@ -61,7 +75,8 @@ class StudioState:
     def _worker(self, plan: dict) -> None:
         def emit(event: dict) -> None:
             with self.lock:
-                self.job["events"].append(event)
+                self.job["events"].append({**event, "sequence": len(self.job["events"]) + 1})
+                self.store.save(self.job)
         try:
             status = execute(self.workspace, plan, emit, self.cancel.is_set)
         except (ValueError, OSError, RuntimeError) as exc:
@@ -76,12 +91,27 @@ class StudioState:
                 self.job["error"] = "Unexpected execution failure"
         with self.lock:
             self.job["status"] = status
+            try:
+                self.store.save(self.job)
+            except (ValueError, OSError):
+                self.job["status"] = "failed"
+                self.job["error"] = "Could not persist final job status"
+
+    def close(self) -> None:
+        with self.lock:
+            self.closed = True
+            self.cancel.set()
+            worker = self.worker
+        if worker is not None:
+            worker.join()
+        self.store.close()
 
     def request_cancel(self) -> dict:
         with self.lock:
-            if self.job and self.job["status"] == "running":
+            if not self.closed and self.job and self.job["status"] == "running":
                 self.cancel.set()
                 self.job["cancel_requested"] = True
+                self.store.save(self.job)
             return self.snapshot_locked()
 
 
@@ -178,7 +208,15 @@ def make_server(workspace: Workspace, port: int = 8765) -> ThreadingHTTPServer:
             connection.settimeout(10)
             return connection, address
 
-    server = Server(("127.0.0.1", port), Handler)
+        def server_close(self):
+            super().server_close()
+            state.close()
+
+    try:
+        server = Server(("127.0.0.1", port), Handler)
+    except BaseException:
+        state.close()
+        raise
     server.studio_state = state
     return server
 
@@ -195,4 +233,4 @@ def serve(workspace: str, port: int = 8765, *, open_browser: bool = True) -> Non
             server.serve_forever()
         except KeyboardInterrupt:
             server.studio_state.request_cancel()
-            print("Studio closed; an active stage may finish before the process exits.", flush=True)
+            print("Studio closing; cancelling owned subprocesses and retaining project files.", flush=True)
