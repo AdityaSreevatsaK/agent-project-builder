@@ -14,7 +14,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Callable
 
-from .generator import generate, validate_name
+from .generator import generate, validate_name, MODEL_PATTERN
+from .interpreters import InterpreterCatalogue
 from .registry import get_template
 from .processes import StageCancelled, run_owned
 from .validator import validate_project
@@ -23,12 +24,14 @@ STAGES = ("generate", "doctor", "environment", "install", "pip-check", "tests", 
 
 
 class Workspace:
-    def __init__(self, path: str | Path):
+    def __init__(self, path: str | Path, *, python_paths: tuple[str, ...] = (),
+                 discover_python: bool = False):
         self.root = Path(path).expanduser().resolve(strict=True)
         if not self.root.is_dir():
             raise ValueError("Workspace must be an existing directory")
         stat = self.root.stat()
         self.identity = (stat.st_dev, stat.st_ino)
+        self.interpreters = InterpreterCatalogue(python_paths, discover=discover_python)
 
     def check(self) -> None:
         stat = self.root.stat()
@@ -46,11 +49,16 @@ class Workspace:
 
 
 def make_plan(workspace: Workspace, config: dict) -> dict:
-    if not isinstance(config, dict) or set(config) != {"name", "template", "provider", "provision"}:
+    required = {"name", "template", "provider", "provision"}
+    if not isinstance(config, dict) or not required <= set(config) or set(config) - required - {"interpreter_id", "model"}:
         raise ValueError("Expected name, template, provider and provision")
     name, template, provider, provision = (config[k] for k in ("name", "template", "provider", "provision"))
     if not all(isinstance(x, str) for x in (name, template, provider)) or type(provision) is not bool:
         raise ValueError("Invalid project configuration types")
+    model = config.get("model")
+    if model is not None and (provider != "ollama" or not isinstance(model, str) or not MODEL_PATTERN.fullmatch(model)):
+        raise ValueError("Custom model is supported only for Ollama; use a valid model identifier")
+    selected = workspace.interpreters.select(config.get("interpreter_id"))
     target = workspace.target(name)
     spec = get_template(template)
     if provider not in spec.providers:
@@ -64,7 +72,8 @@ def make_plan(workspace: Workspace, config: dict) -> dict:
     requirements = manifest["project"]
     return {
         "schema_version": 1, "config": dict(config), "destination": str(target),
-        "interpreter": sys.executable, "python": platform.python_version(),
+        "interpreter": selected["path"], "python": selected["version"],
+        "interpreter_id": selected["id"],
         "security": "local", "stages": list(STAGES if provision else STAGES[:2]),
         "required_dependencies": sorted(spec.required_dependencies),
         "declared_runtime_requirements": requirements["dependencies"],
@@ -170,14 +179,15 @@ def execute(workspace: Workspace, plan: dict, emit: Callable[[dict], None],
         try:
             if stage == "generate":
                 generate(config["name"], output_dir=workspace.root, template=config["template"],
-                         provider=config["provider"])
+                         provider=config["provider"], model=config.get("model"))
                 stat = project.stat()
                 identity = (stat.st_dev, stat.st_ino)
             elif stage == "doctor":
                 if not validate_project(project).ok:
                     raise RuntimeError("Project Doctor failed")
             elif stage == "environment":
-                _run([sys.executable, "-m", "venv", ".venv"], project, stage, 180, cancelled)
+                workspace.interpreters.select(plan["interpreter_id"])
+                _run([plan["interpreter"], "-m", "venv", ".venv"], project, stage, 180, cancelled)
             elif stage == "install":
                 _run([str(interpreter), "-m", "pip", "install", "--index-url",
                       "https://pypi.org/simple", "-e", ".[dev]"], project, stage, 600, cancelled)
