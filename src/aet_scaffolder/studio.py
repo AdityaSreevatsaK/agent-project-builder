@@ -14,6 +14,8 @@ from urllib.parse import urlsplit
 from .lifecycle import Workspace, execute, make_plan
 from .registry import capabilities
 from .job_store import JobStore
+from .managed_agent import ManagedAgent
+from pathlib import Path
 
 
 class StudioState:
@@ -31,10 +33,13 @@ class StudioState:
         self.cancel = threading.Event()
         self.worker = None
         self.closed = False
+        self.agent = None
+        self.agent_ready = False
+        self.verified_identity = None
 
     def preview(self, config: dict) -> dict:
         with self.lock:
-            if self.closed or (self.job and self.job["status"] == "running"):
+            if self.closed or self.agent is not None or (self.job and self.job["status"] == "running"):
                 raise ValueError("Studio is closing or a job is already running")
             plan = make_plan(self.workspace, config)
             key = secrets.token_urlsafe(24)
@@ -43,7 +48,7 @@ class StudioState:
 
     def start(self, approval: str) -> dict:
         with self.lock:
-            if self.closed or (self.job and self.job["status"] == "running"):
+            if self.closed or self.agent is not None or (self.job and self.job["status"] == "running"):
                 raise ValueError("Studio is closing or a job is already running")
             if not self.pending or not isinstance(approval, str):
                 raise ValueError("Review a fresh plan")
@@ -53,6 +58,7 @@ class StudioState:
             if make_plan(self.workspace, plan["config"]) != plan:
                 raise ValueError("Plan changed; review again")
             self.pending = None
+            self.verified_identity = None
             self.cancel.clear()
             self.job = {"id": secrets.token_hex(12), "status": "running", "events": [],
                         "destination": plan["destination"], "plan": plan}
@@ -90,12 +96,66 @@ class StudioState:
             with self.lock:
                 self.job["error"] = "Unexpected execution failure"
         with self.lock:
+            if status == "passed" and plan["config"]["provision"]:
+                try:
+                    stat = Path(plan["destination"]).stat()
+                    self.verified_identity = (stat.st_dev, stat.st_ino)
+                except OSError:
+                    status = "failed"
             self.job["status"] = status
             try:
                 self.store.save(self.job)
             except (ValueError, OSError):
                 self.job["status"] = "failed"
                 self.job["error"] = "Could not persist final job status"
+                self.verified_identity = None
+
+    def agent_status(self) -> dict:
+        with self.lock:
+            return self._agent_status()
+
+    def _agent_status(self) -> dict:
+        if self.agent is None:
+            return {"status": "stopped", "can_start": not self.closed and self.verified_identity is not None}
+        status = "ended" if self.agent.ended.is_set() else ("running" if self.agent_ready else "starting")
+        return {"status": status, "can_start": False, "endpoint": self.agent.endpoint,
+                "max_question_length": self.agent.limit}
+
+    def launch_agent(self) -> dict:
+        with self.lock:
+            if self.closed or self.agent is not None or self.verified_identity is None or self.job["status"] != "passed":
+                raise ValueError("Build and verify a new mock project in this session first")
+            agent = self.agent = ManagedAgent(self.workspace, self.job["plan"], self.verified_identity)
+            self.agent_ready = False
+            self.pending = None
+        try:
+            agent.await_ready()
+            with self.lock:
+                if self.agent is not agent or self.closed or agent.cancel.is_set():
+                    raise ValueError("Agent startup cancelled")
+                self.agent_ready = True
+                return self._agent_status()
+        except (ValueError, OSError, RuntimeError):
+            self.stop_agent()
+            raise
+
+    def ask_agent(self, question: str) -> dict:
+        with self.lock:
+            if not self.agent_ready or self.agent is None or self.closed:
+                raise ValueError("Start a verified mock agent first")
+            agent = self.agent
+        return agent.ask(question)
+
+    def stop_agent(self) -> dict:
+        with self.lock:
+            agent = self.agent
+            self.agent_ready = False
+        if agent is not None:
+            agent.stop()
+        with self.lock:
+            if self.agent is agent:
+                self.agent = None
+            return self._agent_status()
 
     def close(self) -> None:
         with self.lock:
@@ -104,7 +164,10 @@ class StudioState:
             worker = self.worker
         if worker is not None:
             worker.join()
-        self.store.close()
+        try:
+            self.stop_agent()
+        finally:
+            self.store.close()
 
     def request_cancel(self) -> dict:
         with self.lock:
@@ -173,6 +236,8 @@ def make_server(workspace: Workspace, port: int = 8765) -> ThreadingHTTPServer:
                                  "rejected_interpreters": state.workspace.interpreters.rejected})
             elif path == "/api/job":
                 self._json(200, state.snapshot())
+            elif path == "/api/agent":
+                self._json(200, state.agent_status())
             else:
                 self._json(404, {"error": "Unknown endpoint"})
 
@@ -197,10 +262,16 @@ def make_server(workspace: Workspace, port: int = 8765) -> ThreadingHTTPServer:
                     result = state.start(data["approval"])
                 elif path == "/api/cancel" and data == {}:
                     result = state.request_cancel()
+                elif path == "/api/agent/start" and data == {}:
+                    result = state.launch_agent()
+                elif path == "/api/agent/stop" and data == {}:
+                    result = state.stop_agent()
+                elif path == "/api/agent/ask" and isinstance(data, dict) and set(data) == {"question"}:
+                    result = state.ask_agent(data["question"])
                 else:
                     raise ValueError("Unknown operation or invalid request")
                 self._json(200, result)
-            except (ValueError, OSError, TypeError):
+            except (ValueError, OSError, TypeError, RuntimeError):
                 self._json(400, {"error": "Invalid configuration, destination, or approval; review a fresh plan"})
 
     class Server(ThreadingHTTPServer):

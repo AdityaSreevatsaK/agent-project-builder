@@ -4,6 +4,7 @@ const fragment = location.hash.slice(1);
 if (fragment) { sessionStorage.setItem("aet-studio-session", fragment); history.replaceState(null, "", "/"); }
 const token = fragment || sessionStorage.getItem("aet-studio-session") || "";
 let templates = [], approval = null, approvedPlan = null, revision = 0;
+let agentStatus = "stopped", agentBusy = false, asking = false, buildStatus = "idle";
 async function api(path, body) {
   const options = {headers: {Authorization: "Bearer " + token}};
   if (body !== undefined) { options.method = "POST"; options.headers["Content-Type"] = "application/json"; options.body = JSON.stringify(body); }
@@ -73,7 +74,37 @@ function render(job) {
   $("status").textContent = job.status === "idle" ? "No job started." : [job.status,job.cancel_requested ? "Cancellation requested" : "",job.destination,job.error].filter(Boolean).join(" · ");
   $("events").replaceChildren(...job.events.map(e => { const li=document.createElement("li");li.textContent=e.stage+": "+e.status;return li; }));
   $("cancel").disabled = job.status !== "running" || !!job.cancel_requested;
-  $("review").disabled = job.status === "running";
+  buildStatus = job.status;
+  $("review").disabled = job.status === "running" || agentStatus !== "stopped" || agentBusy;
 }
-async function poll() { try { render(await api("/api/job")); } catch (err) { error(err); } finally { setTimeout(poll,1000); } }
+function renderAgent(agent) {
+  agentStatus = agent.status;
+  $("agent-status").textContent = agent.status;
+  $("agent-start").disabled = agentBusy || !agent.can_start;
+  $("agent-stop").disabled = agentBusy || agent.status === "stopped";
+  $("question").disabled = agent.status !== "running";
+  $("question").maxLength = agent.max_question_length || 2000;
+  $("ask").disabled = asking || agentBusy || agent.status !== "running";
+  $("review").disabled = buildStatus === "running" || agentStatus !== "stopped" || agentBusy;
+}
+async function agentAction(action) {
+  agentBusy = true; $("agent-start").disabled = true; $("agent-stop").disabled = true; $("review").disabled = true; $("ask").disabled = true;
+  $("error").textContent = ""; invalidate();
+  try {
+    const result = await api("/api/agent/"+action,{});
+    $("answer").hidden = true;
+    $("question").value = "";
+    agentBusy = false; renderAgent(result);
+  } catch (err) { error(err); agentBusy = false; }
+}
+$("agent-start").addEventListener("click", () => agentAction("start"));
+$("agent-stop").addEventListener("click", () => agentAction("stop"));
+$("ask-form").addEventListener("submit", async event => {
+  event.preventDefault(); if (asking || agentStatus !== "running") return;
+  asking = true; $("ask").disabled = true; $("error").textContent = "";
+  try { const result = await api("/api/agent/ask",{question:$("question").value}); $("answer").textContent=JSON.stringify(result,null,2); $("answer").hidden=false; }
+  catch (err) { error(err); }
+  finally { asking=false; $("ask").disabled=agentStatus!=="running"; }
+});
+async function poll() { try { render(await api("/api/job")); renderAgent(await api("/api/agent")); } catch (err) { error(err); } finally { setTimeout(poll,1000); } }
 (async () => { try { const data = await api("/api/capabilities"); templates=data.templates; options("interpreter",data.interpreters.map(i=>({value:i.id,label:i.version+" · "+i.path}))); $("interpreter").value=data.default_interpreter; $("python-note").textContent=data.rejected_interpreters.length ? "Some local interpreters were rejected. Check your launch configuration." : "Select a trusted interpreter. Use --python or --discover-python when launching Studio to add more."; $("review").disabled=false; $("workspace").textContent="Destination workspace: "+data.workspace; options("framework",[...new Set(templates.map(t=>t.framework))].map(v=>({value:v,label:v}))); updateTemplates(); poll(); } catch(err) { error(err); $("review").disabled=true; } })();
