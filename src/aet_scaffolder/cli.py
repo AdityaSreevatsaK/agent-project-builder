@@ -55,7 +55,9 @@ def main(argv: list[str] | None = None) -> int:
             })
             print(json.dumps(plan, indent=2), flush=True)
             if args.execute:
-                execute(workspace, plan, lambda event: print(json.dumps(event), flush=True))
+                status = execute(workspace, plan, lambda event: print(json.dumps(event), flush=True))
+                if status != "passed":
+                    return 1
         except (ValueError, OSError, RuntimeError) as exc:
             parser.exit(2, f"error: {exc}\n")
         return 0

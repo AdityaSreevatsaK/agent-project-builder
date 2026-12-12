@@ -31,6 +31,26 @@ $("framework").addEventListener("change", updateTemplates);
 $("template").addEventListener("change", updateProvider);
 $("provider").addEventListener("change", providerChanged);
 $("config").addEventListener("input", invalidate);
+$("import").addEventListener("change", async () => {
+  try {
+    const file = $("import").files[0];
+    if (!file) return;
+    if (file.size > 8192) throw Error("Configuration is too large");
+    const config = JSON.parse(await file.text());
+    if (!config || Object.keys(config).sort().join(",") !== "name,provider,provision,schema_version,template" || config.schema_version !== 1 ||
+        typeof config.name !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(config.name) ||
+        typeof config.provision !== "boolean") throw Error("Invalid configuration schema");
+    const spec = templates.find(t => t.template === config.template);
+    if (!spec || !spec.providers.includes(config.provider) || (config.provision && config.provider !== "mock")) throw Error("Unsupported configuration");
+    $("name").value = config.name;
+    $("framework").value = spec.framework; updateTemplates();
+    $("template").value = config.template; updateProvider();
+    $("provider").value = config.provider; providerChanged();
+    $("provision").checked = config.provision;
+    invalidate(); $("error").textContent = "";
+  } catch (err) { error(err); }
+  finally { $("import").value = ""; }
+});
 $("config").addEventListener("submit", async event => {
   event.preventDefault(); invalidate(); $("error").textContent = "";
   const requestedRevision = revision;

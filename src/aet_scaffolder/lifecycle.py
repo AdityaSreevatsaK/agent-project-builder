@@ -16,6 +16,7 @@ from typing import Callable
 
 from .generator import generate, validate_name
 from .registry import get_template
+from .processes import StageCancelled, run_owned
 from .validator import validate_project
 
 STAGES = ("generate", "doctor", "environment", "install", "pip-check", "tests", "http-smoke")
@@ -85,17 +86,17 @@ def _child_environment() -> dict[str, str]:
     return result
 
 
-def _run(args: list[str], project: Path, stage: str, timeout: int) -> None:
+def _run(args: list[str], project: Path, stage: str, timeout: int,
+         cancelled: Callable[[], bool]) -> None:
     # No arbitrary browser-supplied commands or inherited cloud credentials.
     # Suppress raw child output: it can contain sensitive local information.
     try:
-        result = subprocess.run(args, cwd=project, env=_child_environment(),
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                timeout=timeout, check=False)
+        result = run_owned(args, cwd=project, env=_child_environment(),
+                           timeout=timeout, cancelled=cancelled)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"{stage} timed out; inspect the project locally") from exc
-    if result.returncode != 0:
-        raise RuntimeError(f"{stage} failed (exit {result.returncode}); inspect the project locally")
+    if result != 0:
+        raise RuntimeError(f"{stage} failed (exit {result}); inspect the project locally")
 
 
 _HTTP_PROBE = r"""
@@ -149,7 +150,7 @@ finally:
 
 def execute(workspace: Workspace, plan: dict, emit: Callable[[dict], None],
             cancelled: Callable[[], bool] = lambda: False) -> str:
-    """Execute a fresh approved plan; cancellation is cooperative between stages."""
+    """Execute a fresh approved plan; cancellation stops owned subprocesses and checks stage boundaries."""
     if make_plan(workspace, plan["config"]) != plan:
         raise ValueError("Plan changed; review again")
     config = plan["config"]
@@ -176,18 +177,21 @@ def execute(workspace: Workspace, plan: dict, emit: Callable[[dict], None],
                 if not validate_project(project).ok:
                     raise RuntimeError("Project Doctor failed")
             elif stage == "environment":
-                _run([sys.executable, "-m", "venv", ".venv"], project, stage, 180)
+                _run([sys.executable, "-m", "venv", ".venv"], project, stage, 180, cancelled)
             elif stage == "install":
                 _run([str(interpreter), "-m", "pip", "install", "--index-url",
-                      "https://pypi.org/simple", "-e", ".[dev]"], project, stage, 600)
+                      "https://pypi.org/simple", "-e", ".[dev]"], project, stage, 600, cancelled)
             elif stage == "pip-check":
-                _run([str(interpreter), "-m", "pip", "check"], project, stage, 60)
+                _run([str(interpreter), "-m", "pip", "check"], project, stage, 60, cancelled)
             elif stage == "tests":
-                _run([str(interpreter), "-m", "pytest", "-q"], project, stage, 420)
+                _run([str(interpreter), "-m", "pytest", "-q"], project, stage, 420, cancelled)
             elif stage == "http-smoke":
-                _run([str(interpreter), "-c", _HTTP_PROBE, config["template"]], project, stage, 60)
+                _run([str(interpreter), "-c", _HTTP_PROBE, config["template"]], project, stage, 60, cancelled)
             else:
                 raise ValueError("Unknown execution stage")
+        except StageCancelled:
+            emit({"stage": stage, "status": "cancelled"})
+            return "cancelled"
         except (ValueError, OSError, RuntimeError):
             emit({"stage": stage, "status": "failed"})
             raise

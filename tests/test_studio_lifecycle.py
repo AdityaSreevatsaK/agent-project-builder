@@ -61,7 +61,7 @@ def test_plan_cancellation(tmp_path):
 def test_provision_commands_are_fixed(tmp_path, monkeypatch):
     from aet_scaffolder import lifecycle
     calls = []
-    monkeypatch.setattr(lifecycle, "_run", lambda args, project, stage, timeout: calls.append((args, stage)))
+    monkeypatch.setattr(lifecycle, "_run", lambda args, project, stage, timeout, cancelled: calls.append((args, stage)))
     workspace = Workspace(tmp_path)
     plan = make_plan(workspace, config(provision=True))
     assert execute(workspace, plan, lambda e: None) == "passed"
@@ -102,3 +102,17 @@ def test_all_declared_configurations_generate(tmp_path, template, provider):
     assert execute(workspace, plan, lambda e: None) == "passed"
     assert f"AET_PROVIDER={provider}" in (
         tmp_path / "studio-demo" / ".env.example").read_text(encoding="utf-8")
+
+
+def test_cancelled_subprocess_stage_retains_project(tmp_path, monkeypatch):
+    from aet_scaffolder import lifecycle
+    from aet_scaffolder.processes import StageCancelled
+    def stop(*args):
+        raise StageCancelled("cancelled")
+    monkeypatch.setattr(lifecycle, "_run", stop)
+    workspace = Workspace(tmp_path)
+    plan = make_plan(workspace, config(provision=True))
+    events = []
+    assert execute(workspace, plan, events.append) == "cancelled"
+    assert events[-1] == {"stage": "environment", "status": "cancelled"}
+    assert (tmp_path / "studio-demo").is_dir()
