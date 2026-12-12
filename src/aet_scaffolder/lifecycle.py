@@ -17,6 +17,7 @@ from typing import Callable
 from .generator import generate, validate_name, MODEL_PATTERN
 from .interpreters import InterpreterCatalogue
 from .registry import get_template
+from .provider_settings import validate_settings
 from .processes import StageCancelled, run_owned
 from .validator import validate_project
 
@@ -50,7 +51,7 @@ class Workspace:
 
 def make_plan(workspace: Workspace, config: dict) -> dict:
     required = {"name", "template", "provider", "provision"}
-    if not isinstance(config, dict) or not required <= set(config) or set(config) - required - {"interpreter_id", "model"}:
+    if not isinstance(config, dict) or not required <= set(config) or set(config) - required - {"interpreter_id", "model", "provider_settings"}:
         raise ValueError("Expected name, template, provider and provision")
     name, template, provider, provision = (config[k] for k in ("name", "template", "provider", "provision"))
     if not all(isinstance(x, str) for x in (name, template, provider)) or type(provision) is not bool:
@@ -58,6 +59,7 @@ def make_plan(workspace: Workspace, config: dict) -> dict:
     model = config.get("model")
     if model is not None and (provider != "ollama" or not isinstance(model, str) or not MODEL_PATTERN.fullmatch(model)):
         raise ValueError("Custom model is supported only for Ollama; use a valid model identifier")
+    settings = validate_settings(template, provider, config.get("provider_settings"))
     selected = workspace.interpreters.select(config.get("interpreter_id"))
     target = workspace.target(name)
     spec = get_template(template)
@@ -72,6 +74,7 @@ def make_plan(workspace: Workspace, config: dict) -> dict:
     requirements = manifest["project"]
     return {
         "schema_version": 1, "config": dict(config), "destination": str(target),
+        "provider_example_settings": settings,
         "interpreter": selected["path"], "python": selected["version"],
         "interpreter_id": selected["id"],
         "security": "local", "stages": list(STAGES if provision else STAGES[:2]),
@@ -179,7 +182,8 @@ def execute(workspace: Workspace, plan: dict, emit: Callable[[dict], None],
         try:
             if stage == "generate":
                 generate(config["name"], output_dir=workspace.root, template=config["template"],
-                         provider=config["provider"], model=config.get("model"))
+                         provider=config["provider"], model=config.get("model"),
+                         provider_settings=config.get("provider_settings"))
                 stat = project.stat()
                 identity = (stat.st_dev, stat.st_ino)
             elif stage == "doctor":

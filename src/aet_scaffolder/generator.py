@@ -10,6 +10,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from .registry import DEFAULT_TEMPLATE, MANIFEST_FILE, MANIFEST_VERSION, get_template
+from .provider_settings import validate_settings, apply_example
 
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 MODEL_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
@@ -36,6 +37,7 @@ def generate(
     template: str = DEFAULT_TEMPLATE,
     provider: str = "mock",
     model: str | None = None,
+    provider_settings: dict | None = None,
 ) -> Path:
     validate_name(name)
     try:
@@ -51,6 +53,10 @@ def generate(
     selected_model = model if model is not None else DEFAULT_OLLAMA_MODEL
     if not MODEL_PATTERN.fullmatch(selected_model):
         raise GenerationError("invalid Ollama model name (no spaces or control characters allowed)")
+    try:
+        settings = validate_settings(template, provider, provider_settings)
+    except ValueError as exc:
+        raise GenerationError(str(exc)) from exc
     parent = Path(output_dir).resolve()
     if not parent.is_dir():
         raise GenerationError(f"output directory does not exist: {parent}")
@@ -69,6 +75,13 @@ def generate(
             staging = Path(temporary) / name
             staging.mkdir()
             _copy_template(source, staging, replacements)
+            if settings:
+                example = staging / ".env.example"
+                try:
+                    updated = apply_example(example.read_text(encoding="utf-8"), settings)
+                except ValueError as exc:
+                    raise GenerationError(str(exc)) from exc
+                example.write_text(updated, encoding="utf-8", newline="\n")
             (staging / MANIFEST_FILE).write_text(
                 json.dumps(
                     {"schema_version": MANIFEST_VERSION, "template": spec.name},
