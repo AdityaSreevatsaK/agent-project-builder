@@ -27,7 +27,7 @@ agentkit-benchmark = "aet_scaffolder.benchmark_cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-aet_scaffolder = ["templates/**/*"]
+aet_scaffolder = ["templates/**/*", "studio_assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

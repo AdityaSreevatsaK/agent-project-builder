@@ -1,0 +1,37 @@
+# AET Studio (local engineering preview)
+
+Use Python 3.11 or 3.12 on Windows/Linux. From the repository, activate an isolated AET environment and install the toolkit:
+
+~~~bash
+python -m pip install .
+agentkit studio --workspace .
+~~~
+
+Open the private URL printed by Studio (do not share it). Select the framework, template, provider and a new project name. Review the plan, approve filesystem changes and package downloads, then generate. All four templates and 23 declared provider configurations are available for generation. Mock projects can also create a fresh project-local .venv, install development dependencies from PyPI, run pip check, run generated tests and launch a temporary loopback server for a synthetic HTTP smoke test. The server stops after verification.
+
+For a headless equivalent, preview without writes:
+
+~~~bash
+agentkit build demo --workspace . --template langgraph-rag --provision
+~~~
+
+Add --execute to authorise the plan and package downloads. Without --provision the operation is generation plus structural Doctor only. agentkit list --json exposes the same registered capability inventory.
+
+## Boundaries and troubleshooting
+
+- Choose an existing private, trusted workspace. Studio does not sandbox local filesystem access or protect against other processes modifying the workspace concurrently. Do not run it with administrator privileges or in an untrusted directory.
+- Existing projects are never overwritten, reused or removed. Failed projects are retained; choose a fresh name for retry. Inspect the generated README for manual recovery.
+- Installation is from PyPI using development dependency ranges, not a hashed production lock. Offline inference does not imply offline installation. Corporate mirrors, offline wheelhouses and locked Studio installation are deferred.
+- Live providers are generation-only; credentials and actual model connectivity are not checked. No paid inference is initiated.
+- Progress is actual stage status, polled from the local server. Tab reconnection restores the current job while Studio remains running. State is not persisted across backend restarts. Cancellation is cooperative between stages; a current subprocess may run until its timeout. Complete process-tree cancellation and recovery are future work.
+- Studio never launches a persistent generated application; follow the project's README to run it manually.
+- Logs expose stage/exit status, not raw child output. For detailed diagnostics rerun the failed stage manually in the generated project environment.
+- Use the same printed URL again if a session becomes invalid. If the port is busy, use --port 0 for an automatically assigned port. Ctrl+C stops the Studio server and requests cancellation at the next stage boundary.
+
+## Security
+
+Loopback binding, an unguessable session token, strict Host/Origin validation, no CORS, restrictive content security policy, fixed operation catalogue, explicit approval, clean subprocess environments and atomic non-overwriting generation reduce the local threat surface. A virtual environment is not a sandbox. Only trusted bundled templates and package sources should be used. This preview is not intended for shared hosting, untrusted clients or production deployment.
+
+## Outstanding milestones
+
+Durable job recovery, process-tree management, provider-specific form fields, interpreter discovery, configuration import, deployment profiles, browser automation, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.

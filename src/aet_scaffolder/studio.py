@@ -1,0 +1,198 @@
+"""Local browser interface; standard library only, no frontend build required."""
+from __future__ import annotations
+
+import hmac
+import json
+import secrets
+import threading
+import time
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.resources import files
+from urllib.parse import urlsplit
+
+from .lifecycle import Workspace, execute, make_plan
+from .registry import capabilities
+
+
+class StudioState:
+    def __init__(self, workspace: Workspace):
+        self.workspace = workspace
+        self.token = secrets.token_urlsafe(32)
+        self.lock = threading.Lock()
+        self.pending = None
+        self.job = None
+        self.cancel = threading.Event()
+
+    def preview(self, config: dict) -> dict:
+        with self.lock:
+            if self.job and self.job["status"] == "running":
+                raise ValueError("A job is already running")
+            plan = make_plan(self.workspace, config)
+            key = secrets.token_urlsafe(24)
+            self.pending = (key, plan, time.monotonic() + 600)
+            return {"approval": key, "plan": plan}
+
+    def start(self, approval: str) -> dict:
+        with self.lock:
+            if self.job and self.job["status"] == "running":
+                raise ValueError("A job is already running")
+            if not self.pending or not isinstance(approval, str):
+                raise ValueError("Review a fresh plan")
+            key, plan, expiry = self.pending
+            if approval != key or time.monotonic() > expiry:
+                raise ValueError("Plan approval is invalid or expired")
+            if make_plan(self.workspace, plan["config"]) != plan:
+                raise ValueError("Plan changed; review again")
+            self.pending = None
+            self.cancel.clear()
+            self.job = {"id": secrets.token_hex(12), "status": "running", "events": [],
+                        "destination": plan["destination"], "plan": plan}
+            threading.Thread(target=self._worker, args=(plan,), daemon=False).start()
+            return self.snapshot_locked()
+
+    def snapshot_locked(self) -> dict:
+        return json.loads(json.dumps(self.job or {"status": "idle", "events": []}))
+
+    def snapshot(self) -> dict:
+        with self.lock:
+            return self.snapshot_locked()
+
+    def _worker(self, plan: dict) -> None:
+        def emit(event: dict) -> None:
+            with self.lock:
+                self.job["events"].append(event)
+        try:
+            status = execute(self.workspace, plan, emit, self.cancel.is_set)
+        except (ValueError, OSError, RuntimeError) as exc:
+            status = "failed"
+            # No raw exceptions, child logs, credentials or filesystem details in API errors.
+            message = str(exc) if isinstance(exc, RuntimeError) else "Validation or filesystem operation failed"
+            with self.lock:
+                self.job["error"] = message
+        except Exception:
+            status = "failed"
+            with self.lock:
+                self.job["error"] = "Unexpected execution failure"
+        with self.lock:
+            self.job["status"] = status
+
+    def request_cancel(self) -> dict:
+        with self.lock:
+            if self.job and self.job["status"] == "running":
+                self.cancel.set()
+                self.job["cancel_requested"] = True
+            return self.snapshot_locked()
+
+
+def make_server(workspace: Workspace, port: int = 8765) -> ThreadingHTTPServer:
+    state = StudioState(workspace)
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            # Request headers/paths are deliberately not logged.
+            pass
+
+        def _reply(self, status: int, content: bytes, kind: str = "application/json") -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'none'; script-src 'self'; style-src 'self'; "
+                             "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+            self.end_headers()
+            self.wfile.write(content)
+
+        def _json(self, status: int, data: dict) -> None:
+            self._reply(status, json.dumps(data).encode())
+
+        def _origin(self) -> str:
+            return f"http://127.0.0.1:{self.server.server_port}"
+
+        def _host(self) -> bool:
+            return self.headers.get_all("Host") == [self._origin().removeprefix("http://")]
+
+        def _authenticated(self) -> bool:
+            values = self.headers.get_all("Authorization") or []
+            return len(values) == 1 and hmac.compare_digest(
+                values[0].encode("utf-8"), ("Bearer " + state.token).encode("utf-8"))
+
+        def do_GET(self) -> None:
+            if not self._host():
+                self._json(403, {"error": "Invalid host"})
+                return
+            path = urlsplit(self.path).path
+            assets = {"/": ("studio.html", "text/html; charset=utf-8"),
+                      "/studio.js": ("studio.js", "text/javascript; charset=utf-8"),
+                      "/studio.css": ("studio.css", "text/css; charset=utf-8")}
+            if path in assets:
+                filename, kind = assets[path]
+                self._reply(200, files("aet_scaffolder").joinpath("studio_assets", filename).read_bytes(), kind)
+                return
+            if not self._authenticated():
+                self._json(401, {"error": "Studio session required"})
+                return
+            if path == "/api/capabilities":
+                self._json(200, {"templates": capabilities(), "workspace": str(state.workspace.root)})
+            elif path == "/api/job":
+                self._json(200, state.snapshot())
+            else:
+                self._json(404, {"error": "Unknown endpoint"})
+
+        def do_POST(self) -> None:
+            if (not self._host() or self.headers.get_all("Origin") != [self._origin()]
+                    or not self._authenticated()):
+                self._json(403, {"error": "Invalid Studio session or origin"})
+                return
+            if (self.headers.get_all("Content-Type") != ["application/json"]
+                    or self.headers.get_all("Transfer-Encoding")):
+                self._json(415, {"error": "JSON request required"})
+                return
+            try:
+                lengths = self.headers.get_all("Content-Length") or []
+                if len(lengths) != 1 or not 0 < int(lengths[0]) <= 8192:
+                    raise ValueError("Invalid request length")
+                data = json.loads(self.rfile.read(int(lengths[0])))
+                path = urlsplit(self.path).path
+                if path == "/api/plan":
+                    result = state.preview(data)
+                elif path == "/api/execute" and isinstance(data, dict) and set(data) == {"approval"}:
+                    result = state.start(data["approval"])
+                elif path == "/api/cancel" and data == {}:
+                    result = state.request_cancel()
+                else:
+                    raise ValueError("Unknown operation or invalid request")
+                self._json(200, result)
+            except (ValueError, OSError, TypeError):
+                self._json(400, {"error": "Invalid configuration, destination, or approval; review a fresh plan"})
+
+    class Server(ThreadingHTTPServer):
+        daemon_threads = True
+
+        def get_request(self):
+            connection, address = super().get_request()
+            connection.settimeout(10)
+            return connection, address
+
+    server = Server(("127.0.0.1", port), Handler)
+    server.studio_state = state
+    return server
+
+
+def serve(workspace: str, port: int = 8765, *, open_browser: bool = True) -> None:
+    if not 0 <= port <= 65535:
+        raise ValueError("Invalid port")
+    with make_server(Workspace(workspace), port) as server:
+        url = f"http://127.0.0.1:{server.server_port}/#{server.studio_state.token}"
+        print("Open this private Studio URL in your browser:", url, flush=True)
+        if open_browser:
+            webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            server.studio_state.request_cancel()
+            print("Studio closed; an active stage may finish before the process exits.", flush=True)

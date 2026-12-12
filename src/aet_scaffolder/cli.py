@@ -4,7 +4,7 @@ import json
 
 from . import __version__
 from .generator import GenerationError, SUPPORTED_PROVIDERS, generate
-from .registry import DEFAULT_TEMPLATE, SUPPORTED_TEMPLATES, TEMPLATES
+from .registry import DEFAULT_TEMPLATE, SUPPORTED_TEMPLATES, TEMPLATES, capabilities
 from .validator import validate_project
 
 
@@ -20,13 +20,49 @@ def main(argv: list[str] | None = None) -> int:
     new.add_argument("--model", help="Local Ollama model identifier (only with --provider ollama)")
     new.add_argument("--output-dir", default=".", help="Parent directory for generated project")
 
-    subparsers.add_parser("list", help="List the supported templates and model providers")
+    inventory = subparsers.add_parser("list", help="List the supported templates and model providers")
+    inventory.add_argument("--json", action="store_true", help="Machine-readable capabilities")
+    studio = subparsers.add_parser("studio", help="Launch the local graphical project generator")
+    studio.add_argument("--workspace", default=".", help="Existing trusted parent directory")
+    studio.add_argument("--port", type=int, default=8765)
+    studio.add_argument("--no-browser", action="store_true")
+    build = subparsers.add_parser("build", help="Plan or execute the shared project lifecycle")
+    build.add_argument("name")
+    build.add_argument("--workspace", default=".")
+    build.add_argument("--template", choices=SUPPORTED_TEMPLATES, default=DEFAULT_TEMPLATE)
+    build.add_argument("--provider", choices=SUPPORTED_PROVIDERS, default="mock")
+    build.add_argument("--provision", action="store_true", help="Plan isolated mock installation and tests")
+    build.add_argument("--execute", action="store_true", help="Approve the displayed plan, including package downloads")
     doctor = subparsers.add_parser("doctor", help="Safely inspect generated project files and Python syntax")
     doctor.add_argument("path", nargs="?", default=".", help="Generated project directory (default: current)")
     doctor.add_argument("--json", action="store_true", help="Print machine-readable validation results")
 
     args = parser.parse_args(argv)
+    if args.command == "studio":
+        from .studio import serve
+        try:
+            serve(args.workspace, args.port, open_browser=not args.no_browser)
+        except (ValueError, OSError) as exc:
+            parser.exit(2, f"error: {exc}\n")
+        return 0
+    if args.command == "build":
+        from .lifecycle import Workspace, make_plan, execute
+        try:
+            workspace = Workspace(args.workspace)
+            plan = make_plan(workspace, {
+                "name": args.name, "template": args.template, "provider": args.provider,
+                "provision": args.provision,
+            })
+            print(json.dumps(plan, indent=2), flush=True)
+            if args.execute:
+                execute(workspace, plan, lambda event: print(json.dumps(event), flush=True))
+        except (ValueError, OSError, RuntimeError) as exc:
+            parser.exit(2, f"error: {exc}\n")
+        return 0
     if args.command == "list":
+        if args.json:
+            print(json.dumps(capabilities(), indent=2))
+            return 0
         for spec in TEMPLATES.values():
             print(f"Template: {spec.name}")
             print(f"  Supported providers: {', '.join(spec.providers)}")

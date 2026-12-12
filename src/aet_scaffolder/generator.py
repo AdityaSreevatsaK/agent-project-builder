@@ -22,6 +22,13 @@ class GenerationError(ValueError):
     """Raised when project creation cannot safely proceed."""
 
 
+def validate_name(name: str) -> None:
+    if not isinstance(name, str) or not NAME_PATTERN.fullmatch(name):
+        raise GenerationError("name must be lowercase kebab-case, e.g. 'demo-agent'")
+    if re.fullmatch(r"con|prn|aux|nul|com[1-9]|lpt[1-9]", name):
+        raise GenerationError("name is reserved on Windows")
+
+
 def generate(
     name: str,
     *,
@@ -30,8 +37,7 @@ def generate(
     provider: str = "mock",
     model: str | None = None,
 ) -> Path:
-    if not NAME_PATTERN.fullmatch(name):
-        raise GenerationError("name must be lowercase kebab-case, e.g. 'demo-agent'")
+    validate_name(name)
     try:
         spec = get_template(template)
     except ValueError as exc:

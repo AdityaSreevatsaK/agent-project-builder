@@ -141,3 +141,28 @@ def get_template(name: str) -> TemplateSpec:
         return TEMPLATES[name]
     except (KeyError, TypeError) as exc:
         raise ValueError(f"unsupported template: {name!r}") from exc
+
+
+def capabilities() -> list[dict]:
+    """Serializable capability inventory, derived from the registered templates."""
+    frameworks = {
+        "tool-agent": ("LangGraph", "tool", "/invoke"),
+        "langgraph-rag": ("LangGraph", "rag", "/ask"),
+        "strands-agent": ("AWS Strands", "tool", "/invoke"),
+        "llamaindex-rag": ("LlamaIndex", "rag", "/ask"),
+    }
+    return [
+        {
+            "template": spec.name,
+            "framework": frameworks[spec.name][0],
+            "kind": frameworks[spec.name][1],
+            "endpoint": frameworks[spec.name][2],
+            "description": spec.description,
+            "providers": list(spec.providers),
+            "verified_python": ["3.11", "3.12"],
+            "verified_os": ["Windows", "Linux"],
+            "required_dependencies": sorted(spec.required_dependencies),
+            "verification": "offline mock; live inference not certified",
+        }
+        for spec in TEMPLATES.values()
+    ]
