@@ -6,6 +6,7 @@ from . import __version__
 from .generator import GenerationError, SUPPORTED_PROVIDERS, generate
 from .registry import DEFAULT_TEMPLATE, SUPPORTED_TEMPLATES, TEMPLATES, capabilities
 from .validator import validate_project
+from .provider_settings import parse_assignments
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -18,6 +19,8 @@ def main(argv: list[str] | None = None) -> int:
     new.add_argument("--template", default=DEFAULT_TEMPLATE, choices=SUPPORTED_TEMPLATES)
     new.add_argument("--provider", default="mock", choices=SUPPORTED_PROVIDERS)
     new.add_argument("--model", help="Local Ollama model identifier (only with --provider ollama)")
+    new.add_argument("--provider-setting", action="append", default=[], metavar="KEY=VALUE",
+                     help="Non-secret provider setting in .env.example (repeatable)")
     new.add_argument("--output-dir", default=".", help="Parent directory for generated project")
 
     inventory = subparsers.add_parser("list", help="List the supported templates and model providers")
@@ -35,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("--provider", choices=SUPPORTED_PROVIDERS, default="mock")
     build.add_argument("--python", help="Absolute trusted Python executable")
     build.add_argument("--model", help="Local Ollama model identifier")
+    build.add_argument("--provider-setting", action="append", default=[], metavar="KEY=VALUE",
+                       help="Non-secret provider setting in .env.example (repeatable)")
     build.add_argument("--provision", action="store_true", help="Plan isolated mock installation and tests")
     build.add_argument("--execute", action="store_true", help="Approve the displayed plan, including package downloads")
     doctor = subparsers.add_parser("doctor", help="Safely inspect generated project files and Python syntax")
@@ -69,6 +74,8 @@ def main(argv: list[str] | None = None) -> int:
                 config["interpreter_id"] = matches[0]
             if args.model is not None:
                 config["model"] = args.model
+            if args.provider_setting:
+                config["provider_settings"] = parse_assignments(args.provider_setting)
             plan = make_plan(workspace, config)
             print(json.dumps(plan, indent=2), flush=True)
             if args.execute:
@@ -107,8 +114,9 @@ def main(argv: list[str] | None = None) -> int:
                 template=args.template,
                 provider=args.provider,
                 model=args.model,
+                provider_settings=parse_assignments(args.provider_setting),
             )
-        except GenerationError as exc:
+        except (GenerationError, ValueError) as exc:
             parser.exit(2, f"error: {exc}\n")
         print(f"Created {path}")
         print(f"Verify: agentkit doctor {path}")
