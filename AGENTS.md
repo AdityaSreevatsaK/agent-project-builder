@@ -5,12 +5,22 @@
 ## Project identity
 
 - **Product:** Agentic Engineering Toolkit, presently focused on *Agent Project Scaffolding*, not an agent-evaluation platform.
-- **CLI:** `agentkit list`, `agentkit new`, `agentkit doctor`; Python 3.11+.
+- **CLI:** `agentkit list`, `agentkit new`, `agentkit doctor`, `agentkit build`, `agentkit studio`; tested Python 3.11/3.12 on Linux/Windows.
 - **Templates:** `tool-agent`, `langgraph-rag`, `strands-agent`, `llamaindex-rag`. Choose only supported provider combinations from `src/aet_scaffolder/registry.py`.
 - **Default:** deterministic local `mock`. Do not introduce paid inference, credentials, network requirements or real customer records into CI.
 - **Generated applications:** each is a self-contained, independently installable Python project. AET must not become a required shared runtime dependency.
 - **Separate project:** Agent Engineering Accelerator (AEA) owns agent evaluation, statistical regression and LLM judging. Keep AET's focus separate.
 - **Status:** CI-verified offline engineering prototype and controlled-pilot candidate, not a security-certified production platform. No independently measured productivity savings or multi-team adoption claims.
+
+## Mandatory session discovery and handover
+
+Before substantial work, read this file, [current state](docs/CURRENT_STATE.md), the relevant deep-dive sections and source/test contracts. Refresh actual Git state, not the dated snapshot alone:
+
+- In a local checkout inspect git status --short, git branch --show-current, git log -10 --oneline and relevant diffs; fetch remote refs without resetting or overwriting uncommitted work. In connector-only sessions inspect remote default/active refs and record local working-tree state as unavailable.
+- Inspect open issues/PRs, branch divergence, recent merged commits, final-head CI jobs, reviews and branch protection. Identify overlapping tasks before editing. Inspect manifests, template entry points, runtime dependencies, deployment workflow and actual deployment/release evidence. Mark inaccessible or unavailable observations explicitly.
+- Label each material capability as implemented, verified (name the environment and evidence), partial/source-only, planned, or historical/deprecated. Separately record merged, released and deployed status. A green mock test is not live-provider or production evidence. Current source, tests and observed Git state take precedence over historical docs and AI summaries; correct discrepancies with evidence.
+- At closure update affected docs and this repository's dated current-state record, linking exact source commit, PR, relevant CI runs, gaps and next actions. Reconcile the corresponding project passport, registry purpose, and integration contracts in the owner-authorised private Engineering Control Centre, using its own reviewed PR/CI process. Record coordination PR/commit and status privately; if access is unavailable report the blocker. Do not publish private coordination URLs, policies, credentials or sensitive evidence here.
+- Preserve existing security and publication boundaries. Never bypass required gates or claim a deployment that has not been verified. No repeated approval is needed for routine non-sensitive changes within an authorised task; escalate material security, disclosure, expenditure, destructive or production actions.
 
 ## Contribution protocol
 
@@ -31,7 +41,7 @@
 ## Studio preview
 
 - `agentkit studio` and `agentkit build` use the shared lifecycle in `lifecycle.py`.
-- Keep Studio loopback-only, authenticated, origin-checked and limited to a trusted launch workspace. No arbitrary shell operations, overwrites or live inference. See [Studio boundaries](docs/studio/README.md).
+- Keep Studio loopback-only, authenticated, origin-checked and limited to a trusted launch workspace. No arbitrary shell operations, overwrites or live inference. Provider example settings must remain allowlisted and credential-free; never treat a persisted journal as permission to execute. Preserve explicit plan approval, owned subprocess cancellation, managed mock-agent authentication and browser acceptance tests. See [Studio boundaries](docs/studio/README.md).
 
 ## Source map
 

@@ -23,6 +23,17 @@ agentkit build demo --workspace . --template langgraph-rag --provision
 
 Add --execute to authorise the plan and package downloads. Without --provision the operation is generation plus structural Doctor only. agentkit list --json exposes the same registered capability inventory.
 
+## Troubleshooting decision path
+
+| Symptom | Next action |
+| --- | --- |
+| Studio cannot open / invalid session | Use the printed private URL; if port occupied relaunch with --port 0. Never share the token. |
+| Interpreter rejected | Use a trusted absolute Python 3.11/3.12 executable; verify venv/ensurepip and relaunch. |
+| Plan rejected | Check template/provider compatibility, reserved names, destination existence and allowlisted example fields; review again. |
+| Installation or test stage fails | Inspect retained project locally, rerun the failed stage in its .venv, or choose a fresh name. No automatic destructive retry. |
+| Journal interrupted / agent cannot start after restart | Inspect retained project/processes; journal is status only. Build a fresh verified mock project to use managed testing. |
+| No cloud agent launch | Expected: cloud/Ollama source generation only. Follow generated README for separately authorised manual setup. |
+
 ## Boundaries and troubleshooting
 
 - Choose an existing private, trusted workspace. Studio does not sandbox local filesystem access or protect against other processes modifying the workspace concurrently. Do not run it with administrator privileges or in an untrusted directory.

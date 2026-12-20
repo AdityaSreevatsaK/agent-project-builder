@@ -71,9 +71,11 @@ AET's main API is a CLI. The generated app, not the generator, owns its runtime 
 
 An AET-generated project is meant to be independently usable after generation. It contains its own `app/` Python package, `pyproject.toml`, `tests/`, `README.md`, `.env.example`, GitHub Actions CI, Docker reference and licence/notice files. The generated application **must not** secretly depend on importing `aet_scaffolder` at runtime.
 
-## Studio preview
+## Studio and shared lifecycle
 
-The optional local browser workflow is documented in [AET Studio](docs/studio/README.md). It shares the lifecycle with `agentkit build`; the existing `new` and `doctor` contracts are preserved. Studio provisioning and HTTP smoke are mock-only and are not a production deployment or independent adoption result.
+Start with the dated [current-state checkpoint](docs/CURRENT_STATE.md) and [Studio operator guide](docs/studio/README.md). The CLI and loopback browser interface share the planner/executor in lifecycle.py. Registry-driven template/provider capabilities and allowlisted provider_settings.py produce a reviewed generation plan, including optional non-secret .env.example settings. The default preview has no generation side effects; Studio requires explicit approval. Mock provisioning creates an isolated .venv, installs development requirements from PyPI, runs pip check, pytest and HTTP smoke. Other providers remain generation-only.
+
+Studio uses a standard-library HTTP server and packaged vanilla JavaScript/CSS/HTML; no frontend build or additional web framework. interpreters.py selects trusted Python 3.11/3.12 executables; job_store.py journals the last job and locks the workspace; processes.py owns cancellable children; managed_agent.py launches the newest successfully provisioned mock project for authenticated, bounded interactive queries. No automatic execution authority is restored from a journal. The existing new and Doctor contracts and independent generated applications remain intact. See the operator guide for constraints and recovery.
 
 ## 2. Architecture and lifecycle
 
@@ -204,7 +206,7 @@ See `docs/decisions/0001-local-first.md`, `docs/decisions/0011-scaffolder-focus.
 
 ### 4.1 Packaging and entry points
 
-Root `pyproject.toml` uses setuptools with packages under `src/` and bundles `templates/**/*` as package data. Runtime dependency: `packaging>=24,<27` for PEP 508 validation. Python requirement: `>=3.11`.
+Root `pyproject.toml` uses setuptools with packages under `src/` and bundles `templates/**/*` and `studio_assets/*` as package data. Runtime dependency: `packaging>=24,<27` for PEP 508 validation. Python requirement: `>=3.11`.
 
 Installed commands:
 
@@ -212,6 +214,9 @@ Installed commands:
 | --- | --- |
 | `agentkit --version` | Print installed package version |
 | `agentkit list` | List template names and global provider vocabulary |
+| `agentkit list --json` | Registered template, framework, provider and example-setting capabilities |
+| `agentkit build NAME` | Preview the shared lifecycle; --execute approves it; --provision is mock-only |
+| `agentkit studio --workspace .` | Authenticated local browser builder and mock-agent test panel |
 | `agentkit new NAME` | Generate default `tool-agent` using `mock` |
 | `agentkit new NAME --template langgraph-rag --provider mock` | Choose framework-oriented starter and provider |
 | `agentkit new NAME --provider ollama --model llama3.2:1b` | Provide a local model identifier; does not download model |
@@ -225,9 +230,9 @@ Installed commands:
 
 ### 4.2 Generation algorithm and invariants
 
-In `generator.generate(name, *, output_dir, template, provider, model)`:
+In `generator.generate(name, *, output_dir, template, provider, model, provider_settings)`:
 
-1. Validate `name` using the lowercase kebab-case expression `^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`. No slash, whitespace, path traversal or arbitrary filename character is permitted.
+1. Validate `name` using the lowercase kebab-case expression `^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`. No slash, whitespace, path traversal or arbitrary filename character is permitted. Reserved Windows device names are rejected on every platform.
 2. Resolve the requested `TemplateSpec` using `registry.get_template`. Unknown names are rejected.
 3. Validate the provider against that specific template. Reject `--model` for every provider other than `ollama`.
 4. Validate the selected Ollama model identifier, even when using its default `llama3.2:1b`.
@@ -841,7 +846,8 @@ Never mix both repositories, infer that one is integrated with the other, or sta
 | M17 | Strands cloud provider integrations | Framework-native SDK flexibility |
 | M18 | LlamaIndex keyword RAG | Third framework family |
 | M19 | Four-template HTTP acceptance/pilot release evidence | Mechanical pilot readiness only |
-| Nov 2026 hardening | Provider matrix, caching, privacy-safe error logging, event suite and workflow SHA pins | Evidence-backed regression behaviour, still offline-first |
+| Nov 2026 hardening | Provider matrix, cache/race hardening, security profile, reference locked build and scans (#51, #58, #60) | Evidence-backed regression behaviour, not target certification |
+| Dec 2026 Studio (#63–#67) | Shared lifecycle, job recovery, interpreter selection, browser acceptance, mock sessions and cloud example settings | Local engineering preview with no live calls; see current-state evidence |
 
 ## 11. Installation, operation and troubleshooting
 
@@ -1054,12 +1060,16 @@ At the 12 November 2026 baseline, this repository is **public**, Apache-2.0 lice
 
 The original governance/licensing issue [#13](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/issues/13) is closed after owner-created ruleset verification; do not reopen it solely because optional Code Security/Actions administrative settings may still merit review.
 
-### 13.2 What the two root workflows mean
+### 13.2 Root workflows and evidence boundaries
 
-At baseline the root repository has exactly:
+- `ci.yml`: required PR/master verification, four OS/Python smoke jobs and quality gate, including generated-app isolation, matrix, race and browser checks.
+- `dependency-audit.yml`: resolved dependency advisory audit; conditional PR and scheduled/manual checks.
+- `dependency-compatibility.yml`: minimum/latest dependency boundaries.
+- `secret-scan.yml`: full-history verified-credential scan; not proof of native push protection.
+- `production-lock-build.yml`: reference hashed-lock image, SBOM, CVE gate and authenticated mock HTTP; not target deployment.
+- `live-provider-smoke.yml`: explicitly authorised manual provider smoke via protected environment; never a default CI step.
 
-- `ci.yml`: required PR/master verification, quality checks, four OS/Python jobs and extensive offline regression tests.
-- `dependency-audit.yml`: dependency-file-sensitive PR checks, optional/manual, tagged release and scheduled dependency advisory checks. This is not among the five required smoke/quality check names.
+See [current state](docs/CURRENT_STATE.md) for exact dated evidence. Inspect current workflow definitions, enabled states and branch rules before altering CI.
 
 The live NYC 311 evaluation workflow and temporary branch-cleanup workflow were retired. A separate `.github/workflows/ci.yml` is still **generated inside each new project**, because those consumer projects need their own CI.
 
@@ -1140,7 +1150,7 @@ This section is for an AI coding agent or automation contributing to this reposi
 
 ### 15.1 Before changing anything
 
-1. Read this file and `README.md`, then inspect the **latest** `master` and any relevant open PRs/issues.
+1. Follow the mandatory session discovery and handover in [AGENTS.md](AGENTS.md), including local status or remote-only limitations, recent commits, CI, deployment evidence and [current state](docs/CURRENT_STATE.md).
 2. Classify the task: scaffolder core, generated runtime, provider configuration, test/evidence, historical compatibility or documentation.
 3. Name the concrete contract affected, preferably citing the exact file and test. Do not rely on a prior conversation's stale SHA or PR status.
 4. Identify the supported OS/Python and template/provider combinations affected.
