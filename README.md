@@ -6,7 +6,7 @@
 
 For a guided demo of the other templates, use the [Windows walkthrough](docs/END_TO_END_RUNBOOK.md).
 
-**Graphical preview:** [AET Studio](docs/studio/README.md) launches locally using `agentkit studio --workspace .`. It can generate all registered templates and provision/test mock projects. The existing CLI remains available.
+**Graphical preview:** [AET Studio](docs/studio/README.md) launches locally using `agentkit studio --workspace .`. It can generate all registered templates, configure non-secret provider examples, provision/test mock projects and run interactive mock-agent sessions. The existing CLI remains available.
 
 ## What can AET create?
 
@@ -27,7 +27,7 @@ Every template runs with **mock inference** without an API key. Supported option
 
 - Working **local-first engineering prototype**, not a production-ready agent platform.
 - Four template types, with Windows/Linux Python 3.11/3.12 automated tests.
-- [Latest engineering evidence and readiness assessment](docs/release/leadership-readiness-2026-11-15.md).
+- [Current implementation, verification and remaining gates](docs/CURRENT_STATE.md).
 - [GitHub Actions results](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions).
 
 Generated APIs default to an unauthenticated local profile; an opt-in hardened profile adds tenant bearer keys, isolated RAG corpora and process-local request limits, but is not production-certified. Human time savings, independent adoption and multi-team reuse have **not** yet been verified.
@@ -36,6 +36,7 @@ Generated APIs default to an unauthenticated local profile; an opt-in hardened p
 
 - **[Simple beginner's guide](docs/END_TO_END_RUNBOOK.md)**: open PowerShell, paste commands and follow the PASS messages.
 - [Detailed manual runbook](docs/END_TO_END_RUNBOOK_DETAILED.md): individual terminal steps, troubleshooting, optional providers and Docker.
+- [Current roadmap](docs/roadmap.md) and [provider configuration](docs/provider-configuration.md).
 - [Architecture and complete project reference](PROJECT_DEEP_DIVE.md).
 - [Contributor and coding-agent guidance](AGENTS.md).
 - [Independent usability trial protocol](docs/adoption/README.md).
