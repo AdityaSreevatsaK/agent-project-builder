@@ -24,8 +24,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-          cache: pip
-          cache-dependency-path: '**/pyproject.toml'
       - name: Install pinned local quality tools
         run: python -m pip install ruff==0.14.3 mypy==1.18.2 bandit==1.8.6
       - name: Ruff correctness and lint check
@@ -56,8 +54,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: '**/pyproject.toml'
       - name: Install scaffolder and test tools
         run: python -m pip install -e . pytest
       - name: Test scaffolder and doctor
@@ -130,33 +126,24 @@ jobs:
         run: python -m pytest packages/agent-provider-contract/tests -q
       - name: Run offline M7 three-asset acceptance demo
         run: python scripts/run_demo.py --json-out m7-demo-results.json
-      - name: Retain sanitized M7 demo evidence
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: m7-demo-${{ matrix.os }}-py${{ matrix.python-version }}
-          path: m7-demo-results.json
-          if-no-files-found: error
-          retention-days: 14
       - name: Evaluate generated agent against synthetic Olist-shaped records
         run: python scripts/evaluate_olist.py --input tests/fixtures/olist_orders_synthetic.csv --sample 8 --queries 8 --seed 19 --dataset-kind synthetic --json-out m9-olist-synthetic.json
-      - name: Retain clearly labeled synthetic order evaluation
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: m9-synthetic-olist-${{ matrix.os }}-py${{ matrix.python-version }}
-          path: m9-olist-synthetic.json
-          if-no-files-found: error
-          retention-days: 14
       - name: Run synthetic NYC 311 status evaluator
         run: python scripts/evaluate_nyc311.py --synthetic-input tests/fixtures/nyc311_synthetic.json --queries 6 --json-out m10-nyc311-synthetic.json
-      - name: Save clearly labeled synthetic NYC 311 results
+      # Historical synthetic checks still run on all four legs. Keep a single
+      # representative successful master bundle rather than 12 duplicate uploads.
+      - name: Retain representative legacy synthetic evidence
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && matrix.os == 'ubuntu-24.04' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: m10-nyc311-synthetic-${{ matrix.os }}-py${{ matrix.python-version }}
-          path: m10-nyc311-synthetic.json
+          name: legacy-synthetic-evidence
+          path: |
+            m7-demo-results.json
+            m9-olist-synthetic.json
+            m10-nyc311-synthetic.json
           if-no-files-found: error
-          retention-days: 14
-      # Live NYC 311 public-data evaluation is opt-in in nyc311-live.yml.
-      # Required CI remains fully synthetic and independent of the public API.
+          retention-days: 1
+
       - name: Generate Ollama project (no model download)
         run: python -m aet_scaffolder new ollama-demo --output-dir . --provider ollama --model llama3.2:1b
       - name: Doctor-check Ollama project
@@ -255,7 +242,7 @@ jobs:
         timeout-minutes: 6
         run: python scripts/release_smoke.py --json-out m19-machine-smoke.json
       - name: Retain sanitised M19 machine-only evidence (not a human trial)
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: m19-machine-smoke-${{ matrix.os }}-py${{ matrix.python-version }}
@@ -263,14 +250,14 @@ jobs:
             m19-machine-smoke.json
             docker-smoke.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: ${{ job.status == 'success' && 1 || 7 }}
       # Linux passed with two workers. Windows 3.12 hit an isolated pip install
       # error in the concurrent run; keep Windows installs sequential and fully tested.
       - name: Install and exercise four independent generated-app virtualenvs
         timeout-minutes: 30
         run: python -m scripts.isolated_install_smoke --json-out isolated-installations.json --versions-dir isolated-resolved --jobs ${{ matrix.os == 'ubuntu-24.04' && '2' || '1' }}
       - name: Retain per-template independent Python environment evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: isolated-install-${{ matrix.os }}-py${{ matrix.python-version }}
@@ -278,18 +265,18 @@ jobs:
             isolated-installations.json
             isolated-resolved/
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: ${{ job.status == 'success' && 1 || 7 }}
       - name: Run all declared template-provider pairs with offline API probes
         timeout-minutes: 20
         run: python -m scripts.comprehensive_matrix --json-out comprehensive-matrix.json
       - name: Retain per-pair exhaustive offline matrix evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: comprehensive-matrix-${{ matrix.os }}-py${{ matrix.python-version }}
           path: comprehensive-matrix.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: ${{ job.status == 'success' && 1 || 7 }}
       - name: Bounded deep-event, concurrency and security testing (mock only)
         timeout-minutes: 20
         run: python -m scripts.deep_event_matrix --json-out deep-event-results.json --csv-out deep-event-metrics.csv --failures-out deep-event-failures.jsonl --security-out deep-event-security.json
@@ -297,7 +284,7 @@ jobs:
         if: always()
         run: python -m scripts.evidence_manifest --out deep-event-manifest.json deep-event-results.json deep-event-metrics.csv deep-event-failures.jsonl deep-event-security.json
       - name: Retain deep-event security and performance evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deep-event-${{ matrix.os }}-py${{ matrix.python-version }}
@@ -308,7 +295,7 @@ jobs:
             deep-event-security.json
             deep-event-manifest.json
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 7
       # Reproduce the previously intermittent Windows 3.12 RAG atomic-swap
       # assertion. This runs even if the preceding event matrix fails, so its
       # categorical output remains available for diagnosis.
@@ -317,13 +304,13 @@ jobs:
         timeout-minutes: 6
         run: python -m scripts.stress_corpus_race --template both --trials 8 --json-out corpus-race-stress.json
       - name: Retain sanitised Windows RAG concurrency evidence
-        if: always() && matrix.os == 'windows-2025' && matrix.python-version == '3.12'
+        if: ${{ !cancelled() && matrix.os == 'windows-2025' && matrix.python-version == '3.12' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: corpus-race-stress-windows-2025-py3.12
           path: corpus-race-stress.json
           if-no-files-found: warn
-          retention-days: 90
+          retention-days: 7
       - name: Exercise shared Studio lifecycle with real isolated installation and HTTP smoke
         if: matrix.python-version == '3.12'
         timeout-minutes: 20
@@ -334,10 +321,10 @@ jobs:
         if: always()
         run: python -m pip freeze --all > ci-resolved-dependencies.txt
       - name: Retain resolved CI dependency evidence
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-resolved-${{ matrix.os }}-py${{ matrix.python-version }}
           path: ci-resolved-dependencies.txt
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: ${{ job.status == 'success' && 1 || 7 }}

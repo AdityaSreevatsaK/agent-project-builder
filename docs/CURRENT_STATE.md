@@ -44,6 +44,10 @@ Required gates: four Windows/Linux Python 3.11/3.12 smoke jobs and Ruff/mypy/Ban
 
 No GitHub release was listed at discovery. No target deployment was independently verified; deployment API inaccessible via current connector. Reference CI container is not an operational deployment. Check current run conclusions and artefact expiry rather than relying on historical evidence links.
 
+## Actions maintenance
+
+See [Actions housekeeping](testing/actions-housekeeping.md) for retention, verification and operational cleanup rules. Housekeeping changes preserve required checks, all test execution, secret/advisory/compatibility checks and deployment preparation; no live provider calls or additional storage/compute purchases.
+
 ## Lessons and next work
 
 - Windows concurrent pip failures led to sequential isolated installations; Windows atomic corpus swaps required narrow reader retries and repeated race testing. Preserve strict response/writer completion checks. See docs/testing.

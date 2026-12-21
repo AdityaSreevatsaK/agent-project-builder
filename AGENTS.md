@@ -43,6 +43,14 @@ Before substantial work, read this file, [current state](docs/CURRENT_STATE.md),
 - `agentkit studio` and `agentkit build` use the shared lifecycle in `lifecycle.py`.
 - Keep Studio loopback-only, authenticated, origin-checked and limited to a trusted launch workspace. No arbitrary shell operations, overwrites or live inference. Provider example settings must remain allowlisted and credential-free; never treat a persisted journal as permission to execute. Preserve explicit plan approval, owned subprocess cancellation, managed mock-agent authentication and browser acceptance tests. See [Studio boundaries](docs/studio/README.md).
 
+## Actions storage and zero-cost maintenance
+
+- Inspect actual workflow/run/artefact/cache inventory and account usage when accessible, before material CI changes and at handover. Use [Actions housekeeping](docs/testing/actions-housekeeping.md) for policy and safe cleanup.
+- Routine successful evidence: 1 day; diagnostics, audit and deployment/reference evidence: 7 days unless documented need justifies more. Preserve evidence cited by audits, release decisions, investigations and active PRs; preserve all required checks and recovery paths.
+- Avoid duplicate uploads, persistent caches without measured benefit, redundant executions and paid runners/providers. Cancel only superseded runs where safe; retry failed jobs rather than rerun successful jobs. Never purchase capacity.
+- Before deletion verify exact repository, resource IDs, completion/ref, age, citations and current need; inventory before/after and report actual bytes removed separately from estimates. No automatic deletion with privileged PR code; use existing authorised Actions-write access or guarded owner CLI. If blocked, record unknowns and owner actions, not fabricated savings.
+- Reconcile material housekeeping and observed evidence privately with the Engineering Control Centre per standing handover requirements.
+
 ## Source map
 
 - Generator / manifest / contracts: `src/aet_scaffolder/{cli,generator,registry,validator}.py`.

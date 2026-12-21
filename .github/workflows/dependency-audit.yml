@@ -17,6 +17,11 @@ on:
   schedule:
     - cron: '20 5 * * 1'
 
+# Superseded PR revisions need not finish; scheduled/manual/tag evidence is independent.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -64,4 +69,4 @@ jobs:
             resolved-versions.txt
             dependency-sbom.cdx.json
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
