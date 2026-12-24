@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "__PROJECT_NAME__"
 version = "0.1.0"
 description = "Offline-first LlamaIndex keyword RAG reference application"
 requires-python = ">=3.11"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
 dependencies = [
     "fastapi>=0.115.6,<1",
     "uvicorn>=0.30,<1",
