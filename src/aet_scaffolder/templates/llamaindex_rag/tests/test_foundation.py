@@ -3,7 +3,7 @@ import json
 import logging
 import re
 from importlib import import_module
-from importlib.util import find_spec
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -67,7 +67,11 @@ def _break_provider(monkeypatch):
         raise OSError(f"provider rejected the prompt: {CANARY}")
 
     monkeypatch.setenv("AET_PROVIDER", "ollama")
-    providers = import_module("app.providers") if find_spec("app.providers") else None
+    # Look beside the tested package: with several generated apps installed in one
+    # environment, the import system can supply another project's app.providers.
+    package = Path(import_module("app").__file__).parent
+    has_providers = (package / "providers.py").is_file()
+    providers = import_module("app.providers") if has_providers else None
     if providers is None:  # Strands: fail inside the real agent loop.
         monkeypatch.setenv("AET_PROVIDER", "mock")
         monkeypatch.setattr("app.offline_model.OfflineModel.stream", fail)
