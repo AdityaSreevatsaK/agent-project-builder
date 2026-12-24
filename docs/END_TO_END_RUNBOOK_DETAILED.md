@@ -284,11 +284,11 @@ Use the **same** generation, Doctor, isolated environment, extra installation an
 | strands-agent | Yes | **Unsupported** | Yes | Yes | Yes | Yes, base deps |
 | llamaindex-rag | Yes | Yes, install .[dev,ollama] | Yes | Yes | Yes | Yes |
 
-For live provider tests, securely provision your approved environment's settings: **OPENAI_API_KEY / AET_OPENAI_MODEL**, **ANTHROPIC_API_KEY / AET_ANTHROPIC_MODEL**, or an Azure HTTPS endpoint, deployment, API version and authorised Azure credentials. LlamaIndex's Azure integration also needs **AET_AZURE_OPENAI_MODEL**. Bedrock requires an authorised AWS identity, region, and **AET_BEDROCK_MODEL_ID**. These inputs cannot be generated or validated by AET offline; real model access is an explicit external prerequisite. **/ready = 503 in live-provider mode is expected**, not proof that the cloud provider is down.
+For live provider tests, securely provision your approved environment's settings: **OPENAI_API_KEY / AET_OPENAI_MODEL**, **ANTHROPIC_API_KEY / AET_ANTHROPIC_MODEL**, or an Azure HTTPS endpoint, deployment, API version and authorised Azure credentials. LlamaIndex's Azure integration also needs **AET_AZURE_OPENAI_MODEL**. Bedrock requires an authorised AWS identity, region, and **AET_BEDROCK_MODEL_ID**. These inputs cannot be generated or validated by AET offline; real model access is an explicit external prerequisite. In live-provider mode **/ready returns 200** when local settings and, for RAG, the corpus are valid. It does not check credentials or contact the provider. A 503 from **/ready** means a local configuration or corpus problem, not that the cloud provider is down.
 
 ### Step 8C: optionally try local Ollama (requires a model download)
 
-This is **not** needed for any default demo. If Ollama is installed and its local service is running, execute:
+This is **not** needed for any default demo. If Ollama is installed and its local service is running, execute the block below in the section 1 session. Section 1 set **AET_PROVIDER** to **mock**, and that environment variable overrides the provider chosen at generation, so the block switches it to **ollama** for the server and restores **mock** afterwards:
 
 ~~~powershell
 ollama --version
@@ -300,15 +300,22 @@ try {
     py $PythonVersion -m venv .venv
     & .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
     & .\.venv\Scripts\python.exe -m pytest -q
+    $env:AET_PROVIDER = "ollama"
     & .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 18006
-} finally { Pop-Location }
+} finally {
+    $env:AET_PROVIDER = "mock"
+    Pop-Location
+}
 ~~~
 
 While that server runs, in a **second PowerShell terminal**, submit:
 
 ~~~powershell
+Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:18006/provider-status"
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18006/invoke" -ContentType "application/json" -Body '{"question":"hello"}'
 ~~~
+
+**Expected:** **provider = ollama**, then an answer written by the model. An answer starting with **Mock response to:** means the server was started with **AET_PROVIDER=mock**. A 503 from **/invoke** usually means that Ollama did not return a usable answer; check that its service is running and the model is downloaded.
 
 Then press **Ctrl+C** in the server terminal. This model-based path is intentionally different from the mock server helper: Ollama/cloud configurations now return **200 for /ready** when local settings and corpora are valid. This does **not** verify provider connectivity; check `/provider-status` (which reports `not_checked`) and run an authorised live smoke test separately.
 

@@ -1,6 +1,24 @@
 # AET current state and maintenance checkpoint
 
-**Observed 20 December 2026.** Source baseline: [master after PR #67](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/2ebb4d85a5f7d58795684b288d7a2fe02a137682). This is a dated observation, not a live status service. Refresh Git, PR, CI and release state using [AGENTS.md](../AGENTS.md) before work. Review used remote GitHub source and history; no local checkout or target deployment access.
+**Updated 24 December 2026** for the changes listed in the next section; the rest was **observed 20 December 2026**. Source baseline for that observation: [master after PR #67](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/2ebb4d85a5f7d58795684b288d7a2fe02a137682). This is a dated observation, not a live status service. Refresh Git, PR, CI and release state using [AGENTS.md](../AGENTS.md) before work. The 20 December review used remote GitHub source and history; no local checkout or target deployment access.
+
+## Update: 24 December 2026
+
+Baseline for this update: master at [78c82d8](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/78c82d808e78ad28ac0104367e6f1f3bd5c3f5ca). The changes below are **merged only**. No release or deployment was made or verified as part of this update.
+
+| Change | Merged as | Post-merge CI |
+| --- | --- | --- |
+| [#72](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/72): generated-app protection is enforced by route and fails closed | [39c0a9b](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/39c0a9b4a5ad4d9534a24938c18cfec90bf16d6e) | [Run 51530496156](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51530496156): all five jobs passed |
+| [#71](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/71): LlamaIndex RAG indexes every term of permitted passages | [78c82d8](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/78c82d808e78ad28ac0104367e6f1f3bd5c3f5ca) | [Run 51532830090](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51532830090): all five jobs passed |
+
+**Existing generated projects do not update themselves.** For #72, adopt the current `app/foundation.py` and add the `require_security_decision` dependency to the inference handler in `app/main.py`; see [existing projects](security/hardened-profile.md#enforcement-and-existing-projects). For #71, LlamaIndex RAG projects also need the current `app/retrieval.py`.
+
+Open at the time of writing:
+
+- [PR #68](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/68): TruffleHog secret-scanner version bump.
+- [PR #70](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/70): GitHub Actions storage and retention.
+- [Issue #50](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/issues/50): external production controls and validation gates.
+- In progress: log-check coverage and SPDX licence metadata.
 
 ## Product and evolution
 
