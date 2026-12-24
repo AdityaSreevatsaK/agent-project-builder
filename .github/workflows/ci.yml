@@ -250,7 +250,7 @@ jobs:
             m19-machine-smoke.json
             docker-smoke.json
           if-no-files-found: warn
-          retention-days: ${{ job.status == 'success' && 1 || 7 }}
+          retention-days: 7
       # Linux passed with two workers. Windows 3.12 hit an isolated pip install
       # error in the concurrent run; keep Windows installs sequential and fully tested.
       - name: Install and exercise four independent generated-app virtualenvs
@@ -265,7 +265,7 @@ jobs:
             isolated-installations.json
             isolated-resolved/
           if-no-files-found: warn
-          retention-days: ${{ job.status == 'success' && 1 || 7 }}
+          retention-days: 14
       - name: Run all declared template-provider pairs with offline API probes
         timeout-minutes: 20
         run: python -m scripts.comprehensive_matrix --json-out comprehensive-matrix.json
@@ -276,7 +276,7 @@ jobs:
           name: comprehensive-matrix-${{ matrix.os }}-py${{ matrix.python-version }}
           path: comprehensive-matrix.json
           if-no-files-found: error
-          retention-days: ${{ job.status == 'success' && 1 || 7 }}
+          retention-days: 7
       - name: Bounded deep-event, concurrency and security testing (mock only)
         timeout-minutes: 20
         run: python -m scripts.deep_event_matrix --json-out deep-event-results.json --csv-out deep-event-metrics.csv --failures-out deep-event-failures.jsonl --security-out deep-event-security.json
@@ -327,4 +327,4 @@ jobs:
           name: ci-resolved-${{ matrix.os }}-py${{ matrix.python-version }}
           path: ci-resolved-dependencies.txt
           if-no-files-found: warn
-          retention-days: ${{ job.status == 'success' && 1 || 7 }}
+          retention-days: 14

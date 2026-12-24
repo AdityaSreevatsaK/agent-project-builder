@@ -9,11 +9,20 @@ Repository-wide paginated inventory: 831 unexpired artefacts, 5,880,209 bytes (5
 | Evidence | Previous | New |
 | --- | --- | --- |
 | M7/M9/M10 synthetic historical demonstrations | 14 days, three uploads per matrix leg | One combined successful master Linux 3.12 bundle, 1 day; all checks still run |
-| M19, resolved dependency snapshots | 14 days | 1 day success, 7 days failure |
-| Independent environments and matrix | 30 days | 1 day success, 7 days failure |
+| M19 machine smoke (`m19-machine-smoke-*`) | 14 days | 7 days |
+| Provider matrix (`comprehensive-matrix-*`) | 30 days | 7 days |
+| Resolved CI dependency versions (`ci-resolved-*`) | 14 days | 14 days (unchanged) |
+| Isolated installs and their resolved versions (`isolated-install-*`) | 30 days | 14 days |
 | Deep-event and Windows corpus race | 90 days | 7 days; preserve provenance/hashes and test assertions |
-| Dependency audit | 30 days | 7 days |
-| Reference image SBOM | repository default | explicit 7 days |
+| Dependency audit (`dependency-audit-*`) | 30 days | 14 days |
+| Reference image SBOM (`reference-image-sbom`) | repository default | explicit 90 days |
+
+Why these periods:
+
+- The dependency audit is scheduled weekly, and scheduled runs can start many hours late, so 7 days could leave a gap between one run's evidence expiring and the next run's arriving. Resolved dependency versions are kept equally long so that an audit finding can be compared with what CI installed.
+- The SBOM is preserved as reference-image evidence and is only regenerated when deployment inputs change or on manual request.
+- Test evidence uses a fixed period, not one based on job status. Status is evaluated when the upload step runs, so a later failure in the same job would otherwise leave earlier evidence with the shorter success period.
+- `ci.yml` evidence is uploaded after failures and step timeouts, but not from cancelled runs.
 
 Keep five required CI jobs, all generated-app tests and browser, Docker, isolation, race and security gates. Keep distinct post-merge verification. Cancel superseded PR revisions in CI, dependency audit, boundary compatibility and reference-image workflows; manual/scheduled/tag runs remain independent. Disable persistent setup-python pip caches and Trivy cache saves; pip/Trivy may still use ephemeral runner-local caches. No new privileged cleanup workflow. Review cold-run timings and cache benefit before any restoration. Normal CI must remain offline-inference and use standard runners; do not activate paid services.
 

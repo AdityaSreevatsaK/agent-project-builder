@@ -46,7 +46,7 @@ No GitHub release was listed at discovery. No target deployment was independentl
 
 ## Actions maintenance
 
-See [Actions housekeeping](testing/actions-housekeeping.md) for retention, verification and operational cleanup rules. Housekeeping changes preserve required checks, all test execution, secret/advisory/compatibility checks and deployment preparation; no live provider calls or additional storage/compute purchases.
+See [Actions housekeeping](testing/actions-housekeeping.md) for retention, verification and operational cleanup rules: 1 day for the legacy synthetic bundle, 7 days for test and diagnostic evidence, 14 days for resolved dependency versions and the weekly dependency audit, and 90 days for the reference-image SBOM. Housekeeping changes preserve required checks, all test execution, secret/advisory/compatibility checks and deployment preparation; no live provider calls or additional storage/compute purchases.
 
 ## Lessons and next work
 

@@ -46,7 +46,7 @@ Before substantial work, read this file, [current state](docs/CURRENT_STATE.md),
 ## Actions storage and zero-cost maintenance
 
 - Inspect actual workflow/run/artefact/cache inventory and account usage when accessible, before material CI changes and at handover. Use [Actions housekeeping](docs/testing/actions-housekeeping.md) for policy and safe cleanup.
-- Routine successful evidence: 1 day; diagnostics, audit and deployment/reference evidence: 7 days unless documented need justifies more. Preserve evidence cited by audits, release decisions, investigations and active PRs; preserve all required checks and recovery paths.
+- Retention: legacy synthetic bundle 1 day; test and diagnostic evidence 7 days; resolved dependency versions and dependency-audit evidence 14 days; reference-image SBOM 90 days. Any other period needs a documented reason. Preserve evidence cited by audits, release decisions, investigations and active PRs; preserve all required checks and recovery paths.
 - Avoid duplicate uploads, persistent caches without measured benefit, redundant executions and paid runners/providers. Cancel only superseded runs where safe; retry failed jobs rather than rerun successful jobs. Never purchase capacity.
 - Before deletion verify exact repository, resource IDs, completion/ref, age, citations and current need; inventory before/after and report actual bytes removed separately from estimates. No automatic deletion with privileged PR code; use existing authorised Actions-write access or guarded owner CLI. If blocked, record unknowns and owner actions, not fabricated savings.
 - Reconcile material housekeeping and observed evidence privately with the Engineering Control Centre per standing handover requirements.

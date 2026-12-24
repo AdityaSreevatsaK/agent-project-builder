@@ -75,7 +75,7 @@ jobs:
           name: reference-image-sbom
           path: reference-image.cdx.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Scan built container for fixable high and critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
