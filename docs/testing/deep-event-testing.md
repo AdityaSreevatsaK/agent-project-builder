@@ -34,7 +34,7 @@ event sweep after the comprehensive provider matrix. The existing fifth
 Ruff/mypy/Bandit job is unchanged. No job-status names change.
 
 Each environment retains a `deep-event-<os>-py<version>` artifact for
-90 days, containing:
+7 days, containing:
 
 | Output | Content |
 | --- | --- |
@@ -65,8 +65,9 @@ All output files must not already exist.
 
 ## Release advisory and immutable actions
 
-The `dependency-vulnerability-audit` workflow runs monthly, manually,
-and for `v*` tag pushes. It resolves each generated template's cloud extras,
+The `dependency-vulnerability-audit` workflow runs weekly, manually,
+for `v*` tag pushes and for pull requests that change its own definition or
+the audited `pyproject.toml` files. It resolves each generated template's cloud extras,
 plus the optional LlamaIndex Ollama extra, records installed versions,
 runs `pip check` and evaluates current advisories with `pip-audit`.
 **Tag creation is not blocked by these checks.** The release owner must
