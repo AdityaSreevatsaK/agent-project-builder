@@ -10,6 +10,11 @@ on:
       - '.github/workflows/production-lock-build.yml'
   workflow_dispatch:
 
+# Superseded PR revisions need not finish; scheduled/manual/tag evidence is independent.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -48,6 +53,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: aet-production-smoke:ci
+          cache: 'false'
           format: cyclonedx
           output: reference-image.cdx.json
           timeout: 10m0s
@@ -69,10 +75,12 @@ jobs:
           name: reference-image-sbom
           path: reference-image.cdx.json
           if-no-files-found: error
+          retention-days: 90
       - name: Scan built container for fixable high and critical vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: aet-production-smoke:ci
+          cache: 'false'
           format: table
           exit-code: '1'
           ignore-unfixed: true

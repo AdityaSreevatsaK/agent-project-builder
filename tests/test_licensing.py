@@ -24,10 +24,12 @@ def test_each_installable_distribution_has_apache_licence(path):
     assert "Version 2.0, January 2004" in licence
     assert "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION" in licence
     assert "Copyright 2026 AdityaSreevatsaK" in notice
-    assert metadata["project"]["license"]["text"] == "Apache-2.0"
+    assert metadata["project"]["license"] == "Apache-2.0"
 
 
-@pytest.mark.parametrize("template", ["tool-agent", "langgraph-rag", "strands-agent"])
+@pytest.mark.parametrize(
+    "template", ["tool-agent", "langgraph-rag", "strands-agent", "llamaindex-rag"]
+)
 def test_new_generated_projects_include_licence_and_notice(tmp_path, template):
     app = generate("licensed-example", output_dir=tmp_path, template=template)
     assert (app / "LICENSE").read_text(encoding="utf-8") == (
@@ -37,5 +39,5 @@ def test_new_generated_projects_include_licence_and_notice(tmp_path, template):
         ROOT / "NOTICE"
     ).read_text(encoding="utf-8")
     metadata = tomllib.loads((app / "pyproject.toml").read_text(encoding="utf-8"))
-    assert metadata["project"]["license"]["text"] == "Apache-2.0"
+    assert metadata["project"]["license"] == "Apache-2.0"
     assert validate_project(app).ok
