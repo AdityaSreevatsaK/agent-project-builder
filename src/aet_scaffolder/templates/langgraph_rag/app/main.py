@@ -1,8 +1,11 @@
 """Local-only FastAPI entry point. This demo has no authentication."""
 from unicodedata import normalize
 
-from fastapi import FastAPI, HTTPException, Request
-from .foundation import install_foundations, check_security_ready, tenant_knowledge_path
+from fastapi import Depends, FastAPI, HTTPException
+from .foundation import (
+    install_foundations, check_security_ready, require_security_decision,
+    tenant_knowledge_path,
+)
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .config import get_settings
@@ -72,12 +75,12 @@ def provider_status() -> dict[str, str]:
 
 
 @app.post("/ask", response_model=QueryResponse)
-def ask(request: QueryRequest, http_request: Request) -> QueryResponse:
+def ask(
+    request: QueryRequest, tenant: str | None = Depends(require_security_decision)
+) -> QueryResponse:
     try:
         settings = get_settings()
-        knowledge_path = tenant_knowledge_path(
-            settings.knowledge_path, getattr(http_request.state, "tenant_id", None)
-        )
+        knowledge_path = tenant_knowledge_path(settings.knowledge_path, tenant)
         result = graph.invoke({"question": request.question, "knowledge_path": knowledge_path})
     except KnowledgeError as exc:
         raise HTTPException(status_code=503, detail="Local knowledge base unavailable") from exc

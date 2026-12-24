@@ -1,6 +1,6 @@
 """HTTP interface for the generated local-first agent app."""
-from fastapi import FastAPI, HTTPException
-from .foundation import install_foundations, check_security_ready
+from fastapi import Depends, FastAPI, HTTPException
+from .foundation import install_foundations, check_security_ready, require_security_decision
 from pydantic import BaseModel, ConfigDict, Field
 
 from .config import get_settings
@@ -48,7 +48,10 @@ def provider_status() -> dict[str, str]:
     return {"provider": settings.provider, "connectivity": "not_checked"}
 
 
-@app.post("/invoke", response_model=InvokeResponse)
+@app.post(
+    "/invoke", response_model=InvokeResponse,
+    dependencies=[Depends(require_security_decision)],
+)
 def invoke(request: InvokeRequest) -> InvokeResponse:
     try:
         result = graph.invoke({"question": request.question, "answer": ""})

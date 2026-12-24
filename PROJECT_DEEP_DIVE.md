@@ -540,6 +540,8 @@ Common and relevant settings:
 
 **Not every setting is accepted or used by every template.** The exact generated `app/config.py` and `.env.example` are authoritative. LlamaIndex currently documents model timeout but does not expose the same universal retry field as the LangGraph/Strands starters.
 
+**Security settings are different.** `AET_SECURITY_MODE`, `AET_TENANT_KEYS_JSON` and the hardened-mode rate, daily and concurrency limits are read by `app/foundation.py` from the process environment only, never from `.env`. If one appears in `.env` without being in the process environment, inference and `/ready` return 503 and a log event names the setting; an explicit `AET_SECURITY_MODE=local` is allowed.
+
 Ollama URL validation rejects public-network endpoints, embedded credentials, custom paths and missing ports. Azure endpoints are constrained to HTTPS origins. These checks mitigate accidental misconfiguration; they do not implement a general outbound-network firewall.
 
 Credentials are resolved by official SDKs or secure process environment/IAM identity. Common names include `OPENAI_API_KEY`, `AZURE_OPENAI_API_KEY`, `ANTHROPIC_API_KEY` and AWS SDK credentials/role mechanisms. Never inject secret values into generated README, sample config, tests, JSONL reports, CI output or repository issues.
@@ -579,6 +581,7 @@ Each generated `app/foundation.py` installs FastAPI middleware with:
 - One compact structured JSON log record with event, request ID, HTTP method, a **known route name or redacted placeholder**, status and duration.
 - A failed-request event for HTTP 5xx outcomes and an optional **exception class name only** for otherwise unhandled exceptions.
 - Sanitised unexpected 500 responses of the form `{"detail": "Internal server error"}`.
+- Access checks for `/invoke` and `/ask`, chosen by the route the router selects rather than the raw URL path, so root paths and parent mounts do not change them. The handlers depend on `require_security_decision` and refuse with 503 when the middleware recorded no decision.
 
 Never add prompt/answer text, question bodies, arbitrary URL paths, query strings, client IPs, request headers, raw exception messages, tracebacks, account identifiers or credentials to this routine. Existing redaction is intentional and security-tested.
 
