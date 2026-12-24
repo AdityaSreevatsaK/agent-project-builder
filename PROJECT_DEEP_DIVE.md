@@ -143,7 +143,7 @@ See `docs/decisions/0001-local-first.md`, `docs/decisions/0011-scaffolder-focus.
 ├── LICENSE, NOTICE, SECURITY.md       # Legal, attribution and disclosure policy
 ├── .github/workflows/
 │   ├── ci.yml                         # Push/PR quality + four OS/Python smoke jobs
-│   └── dependency-audit.yml           # Monthly, tag and manual advisory checks
+│   └── dependency-audit.yml           # Weekly, tag, manual and dependency-PR advisory checks
 ├── src/aet_scaffolder/
 │   ├── __main__.py                     # python -m aet_scaffolder
 │   ├── cli.py                          # agentkit
@@ -763,9 +763,9 @@ CI evidence includes:
 | `deep-event-*` | Results JSON, metrics CSV, failures JSONL, security JSON, SHA-256 manifest | Adversarial event-by-event acceptance and provenance |
 | `m19-machine-smoke-*` | Isolated four-template HTTP/corpus-change JSON | Local mechanical reproducibility |
 | `ci-resolved-*` | `pip freeze` output | Dependency resolution visibility, **not** lockfile |
-| `m7-demo-*`, `m9-synthetic-olist-*`, `m10-nyc311-synthetic-*` | Historical synthetic results | Backward-compatibility regression evidence |
+| `legacy-synthetic-evidence` | Combined M7, M9 and M10 historical synthetic results, from the Linux/Python 3.12 `master` job only | Backward-compatibility regression evidence |
 
-See the actual workflow for retention settings: deep-event bundles are configured for **90 days**, comprehensive-matrix artifacts for **30 days**, historical quick artifacts typically for **14 days**. SHA-256 evidence manifests check byte identity and record the GitHub commit/run; they are **not cryptographically signed attestations**. Expiry of a CI artifact does not justify fabricating or extrapolating its contents.
+See the actual workflow for retention settings: deep-event, comprehensive-matrix and M19 artifacts are configured for **7 days**, `ci-resolved-*` and `isolated-install-*` for **14 days**, and the legacy synthetic bundle for **1 day**. [Actions housekeeping](docs/testing/actions-housekeeping.md) lists every period and the reasons. SHA-256 evidence manifests check byte identity and record the GitHub commit/run; they are **not cryptographically signed attestations**. Expiry of a CI artifact does not justify fabricating or extrapolating its contents.
 
 To produce local evidence **when all generated framework dependencies are already installed**, use unique new filenames:
 
@@ -779,7 +779,7 @@ The scripts intentionally refuse to overwrite existing reports. With mixed edita
 
 ### 9.6 Optional dependency audit
 
-The **second and only other root workflow** is `.github/workflows/dependency-audit.yml`. Triggers: manual `workflow_dispatch`, a `v*` tag push, the monthly schedule on the **first day of each month** (cron `20 5 1 * *`), or a PR to `master` changing the audit workflow, root `pyproject.toml` or generated-template `pyproject.toml` files. It uses four matrix entries, one per template, to generate an offline project, install its cloud extras, additionally cover LlamaIndex's Ollama extra, run `pip check`, record installed versions and run `pip-audit` against current advisories.
+The dependency audit is a separate root workflow, `.github/workflows/dependency-audit.yml`. Triggers: manual `workflow_dispatch`, a `v*` tag push, the weekly schedule on **Mondays at 05:20 UTC** (cron `20 5 * * 1`; GitHub may start it hours late), or a PR to `master` changing the audit workflow, root `pyproject.toml` or generated-template `pyproject.toml` files. It uses four matrix entries, one per template, to generate an offline project, install its cloud extras, additionally cover LlamaIndex's Ollama extra, run `pip check`, record installed versions and run `pip-audit` against current advisories.
 
 This workflow **does not call model inference**. It may access package indices and vulnerability advisory services. It is not the required PR smoke gate and cannot block a GitHub tag merely by running after the tag push. A release maintainer must inspect the actual audit outcome before claiming a clean security advisory check. The existence of this workflow is **not evidence that a recent CVE audit has passed**. On 14 November 2026, [PR #39's executed audit](docs/testing/dependency-security-audit-2026-11-14.md) reported zero third-party advisories in four Linux/Python 3.12 resolved environments; eight environment-specific local-package entries were explicitly skipped. Read the dated evidence rather than treating it as a permanent clearance.
 
