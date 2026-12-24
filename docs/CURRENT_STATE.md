@@ -4,21 +4,28 @@
 
 ## Update: 24 December 2026
 
-Baseline for this update: master at [78c82d8](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/78c82d808e78ad28ac0104367e6f1f3bd5c3f5ca). The changes below are **merged only**. No release or deployment was made or verified as part of this update.
+Baseline for this update: master at [dfdfc83](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/dfdfc83e7b312f52b0bd3e22c0caafcf57358ab5). The changes below are **merged only**. No release or deployment was made or verified as part of this update.
 
 | Change | Merged as | Post-merge CI |
 | --- | --- | --- |
 | [#72](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/72): generated-app protection is enforced by route and fails closed | [39c0a9b](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/39c0a9b4a5ad4d9534a24938c18cfec90bf16d6e) | [Run 51530496156](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51530496156): all five jobs passed |
 | [#71](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/71): LlamaIndex RAG indexes every term of permitted passages | [78c82d8](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/78c82d808e78ad28ac0104367e6f1f3bd5c3f5ca) | [Run 51532830090](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51532830090): all five jobs passed |
+| [#68](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/68): TruffleHog secret scanner updated to 3.100.2 | [a50518a](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/a50518aedb100fb98111598252a2210f35cecadb) | [Run 51556483974](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51556483974): all five jobs passed |
+| [#70](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/70): shorter GitHub Actions retention and less redundant storage | [fe5b186](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/fe5b186b19dd826a1523d87eb6b8b195c5971e60) | [Run 51559235082](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51559235082): all five jobs passed |
+| [#74](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/74): SPDX licence metadata in all packages and templates | [dfdfc83](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/dfdfc83e7b312f52b0bd3e22c0caafcf57358ab5) | [Run 51564653365](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51564653365): all five jobs passed |
 
 **Existing generated projects do not update themselves.** For #72, adopt the current `app/foundation.py` and add the `require_security_decision` dependency to the inference handler in `app/main.py`; see [existing projects](security/hardened-profile.md#enforcement-and-existing-projects). For #71, LlamaIndex RAG projects also need the current `app/retrieval.py`.
 
 Open at the time of writing:
 
-- [PR #68](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/68): TruffleHog secret-scanner version bump.
-- [PR #70](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/70): GitHub Actions storage and retention.
+- [PR #75](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/75): log-check coverage and the LlamaIndex keyword logger.
 - [Issue #50](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/issues/50): external production controls and validation gates.
-- In progress: log-check coverage and SPDX licence metadata.
+- Dependency audit finding in `llamaindex-rag`, described below.
+
+**Dependency audit:** the `dependency-vulnerability-audit` workflow, which is not a required check, failed in all four of its 24 December runs, on the pull requests for #70 ([51551176179](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51551176179), [51556599300](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51556599300)) and #74 ([51554889007](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51554889007), [51559288982](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51559288982)). Each time only the `llamaindex-rag` job failed, with "Found 1 known vulnerability in 1 package"; the other three templates passed. The last scheduled run on master, [50808878294](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/50808878294) on 21 December, passed.
+
+- **Probable cause, unconfirmed:** Pillow 13.0.0 (CVE-2026-137940, GHSA-rr9w-vmjp-9cg9, a crash in ImageMath). The log does not name the package. This is inferred from the resolved versions (only `llamaindex-rag` installs Pillow, and the passing 21 December run resolved the same version) and from third-party reports, which say that no fixed release exists yet. Whether generated projects are affected in practice has not been assessed.
+- **Next step:** confirm the package from `dependency-audit.json` in a failed run's `dependency-audit-llamaindex-rag-linux-py3.12` artefact before it expires, then upgrade once a fixed version is released.
 
 ## Product and evolution
 
