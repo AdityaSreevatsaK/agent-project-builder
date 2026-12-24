@@ -14,6 +14,22 @@ The reusable asset is the **Agent Project Scaffolder**, not an evaluation framew
 | M18: Native LlamaIndex RAG | Add a separate framework-native keyword retrieval scaffold with offline mode and optional cloud/loopback model synthesis | Generated app exercises real LlamaIndex retrieval, bounded source loading, API contract, fake provider SDKs and all four OS/Python CI jobs |
 | M19: Pilot adoption readiness | Reproducible four-template mock HTTP/corpus-change smoke, independently executable fresh-user walkthrough and architecture/evidence pack | Four-platform CI checks for real generated-app ASGI probes; independent engineer results, real team adoption and human productivity savings remain future evidence gates |
 
+## Current Studio roadmap
+
+The merged Studio baseline and exact verification are tracked in [CURRENT_STATE.md](CURRENT_STATE.md). Milestones below are implementation priorities, not release promises.
+
+| Phase | State | Acceptance / next gate |
+| --- | --- | --- |
+| P0 reliability | Partial | Portable names and existing atomic generator verified; trusted workspace only, abrupt Linux termination and full execution budgets remain limited |
+| P1 shared lifecycle | Verified offline | Registry-backed CLI planner, generator, Doctor, trusted interpreter catalogue and non-secret configuration |
+| P2 Studio builder | Verified offline | Browser review/approval, generation, mock provisioning, tests and HTTP smoke on Windows/Linux |
+| P3 execution resilience | Partial | Last-job journal, cancellation and managed mock sessions verified; resumable execution and crash containment not complete |
+| P4 configuration depth | Partial | Cloud example settings shipped; RAG/top-k/ingestion UI, configurable tools, structured output and deployment profiles planned |
+| P5 wider templates | Planned | Additional templates and multi-agent orchestration only with runnable acceptance and compatibility evidence |
+| P6 independent adoption and enterprise | Pending external evidence | Independent fresh-user trials, matched time study and issue #50 target controls; no release/production claim |
+
+Prioritise completing RAG configuration and ingestion safely, then configurable tools and structured outputs; use actual generated-app tests and browser checks. Independent adoption and issue #50 are separate workstreams.
+
 ## M15 pilot result boundary
 
 The M15 pilot kit is [documented](adoption/README.md) and can be exercised entirely offline, but **independent engineer validation cannot be checked in by the AET author**. The owner must invite real reviewers (with appropriate authorisation) to gather actual outcomes. Existing M4/M8 matched-trial protocols remain the only basis for future developer-time claims. Any further templates should be driven by observed adoption problems and independently validated needs.
@@ -27,7 +43,7 @@ The M15 pilot kit is [documented](adoption/README.md) and can be exercised entir
 ## Design constraints
 
 - Keep the existing tool-agent template and old generated projects working.
-- All milestones use feature branches and PRs, with four successful OS/Python CI combinations required before merge.
+- All milestones use feature branches and PRs, with four successful OS/Python CI combinations plus the quality job required before merge.
 - Avoid mandatory paid model calls, cloud accounts or external credentials in normal CI.
 - Templates must be **runnable implementations**, not empty folders or architectural sketches.
 - Maintain provenance of M1-M10 without actively extending legacy evaluation packages.

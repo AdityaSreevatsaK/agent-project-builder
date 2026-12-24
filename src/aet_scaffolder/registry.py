@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Mapping
 
+from .provider_settings import fields_for
+
 DEFAULT_TEMPLATE = "tool-agent"
 MANIFEST_FILE = ".aet-template.json"
 MANIFEST_VERSION = 1
@@ -160,6 +162,7 @@ def capabilities() -> list[dict]:
             "endpoint": spec.endpoint,
             "description": spec.description,
             "providers": list(spec.providers),
+            "provider_fields": {provider: fields_for(spec.name, provider) for provider in spec.providers},
             "verified_python": ["3.11", "3.12"],
             "verified_os": ["Windows", "Linux"],
             "required_dependencies": sorted(spec.required_dependencies),

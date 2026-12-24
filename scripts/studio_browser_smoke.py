@@ -70,6 +70,38 @@ def main() -> None:
                         root / "browser-ollama" / ".env.example").read_text(encoding="utf-8")
                     assert page.request.get(origin + "/api/job").status == 401
                     expect(page.locator("#agent-start")).to_be_disabled()
+                    expect(page.locator("#review")).to_be_enabled()
+                    page.locator("#framework").select_option("LlamaIndex")
+                    page.locator("#provider").select_option("azure-openai")
+                    expect(page.locator("#provider-fields input")).to_have_count(4)
+                    page.locator("#setting-AET_AZURE_OPENAI_MODEL").fill("example-model")
+                    page.locator("#setting-AET_AZURE_OPENAI_DEPLOYMENT").fill("example-deployment")
+                    page.locator("#setting-AET_AZURE_OPENAI_ENDPOINT").fill("https://example.openai.azure.com")
+                    page.locator("#setting-AET_AZURE_OPENAI_API_VERSION").fill("2025-01-01-preview")
+                    page.locator("#name").fill("browser-cloud")
+                    page.locator("#review").click()
+                    expect(page.locator("#plan")).to_contain_text("example-deployment")
+                    expect(page.locator("#execute")).to_be_disabled()
+                    with page.expect_download() as cloud_export:
+                        page.locator("#export").click()
+                    cloud_config = root / "cloud.json"
+                    cloud_export.value.save_as(cloud_config)
+                    assert json.loads(cloud_config.read_text(encoding="utf-8"))["provider_settings"]["AET_AZURE_OPENAI_MODEL"] == "example-model"
+                    page.locator("#provider").select_option("mock")
+                    expect(page.locator("#provider-fields input")).to_have_count(0)
+                    expect(page.locator("#plan-section")).to_be_hidden()
+                    page.locator("#import").set_input_files(str(cloud_config))
+                    expect(page.locator("#setting-AET_AZURE_OPENAI_MODEL")).to_have_value("example-model")
+                    page.locator("#review").click()
+                    expect(page.locator("#plan")).to_contain_text("example-deployment")
+                    page.locator("#consent").check()
+                    page.locator("#execute").click()
+                    expect(page.locator("#status")).to_contain_text("browser-cloud", timeout=15000)
+                    expect(page.locator("#status")).to_contain_text("passed", timeout=15000)
+                    assert "AET_AZURE_OPENAI_MODEL=example-model" in (
+                        root / "browser-cloud" / ".env.example").read_text(encoding="utf-8")
+                    assert not (root / "browser-cloud" / ".env").exists()
+                    expect(page.locator("#agent-start")).to_be_disabled()
                     if args.managed:
                         page.locator("#framework").select_option("LangGraph")
                         page.locator("#template").select_option("tool-agent")

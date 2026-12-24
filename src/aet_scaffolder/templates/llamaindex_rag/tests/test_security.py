@@ -1,6 +1,8 @@
 """Opt-in production boundary tests, fully offline and without provider calls."""
 import json
 
+import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import foundation
@@ -118,3 +120,82 @@ def test_daily_provider_request_ceiling_is_enforced(monkeypatch, tmp_path):
     assert first.status_code == 200, first.text
     assert second.status_code == 429
     assert second.headers["Retry-After"] == "86400"
+
+
+@pytest.mark.parametrize("deployment", ["root_path", "mounted"])
+def test_protection_does_not_depend_on_deployment_path(monkeypatch, tmp_path, deployment):
+    if deployment == "root_path":
+        prefixed = TestClient(app, root_path="/prefix")
+    else:
+        parent = FastAPI()
+        parent.mount("/prefix", app)
+        prefixed = TestClient(parent)
+    events = []
+    monkeypatch.setattr(foundation._LOGGER, "info", events.append)
+    monkeypatch.setenv("AET_PROVIDER", "mock")
+    monkeypatch.setenv("AET_SECURITY_MODE", "hardened")
+    monkeypatch.setenv("AET_TENANT_KEYS_JSON", json.dumps({deployment: KEY}))
+    monkeypatch.setenv("AET_TENANT_RATE_PER_MINUTE", "1")
+    if ENDPOINT == "/ask":
+        tenant_dir = tmp_path / "tenants" / deployment
+        tenant_dir.mkdir(parents=True)
+        (tenant_dir / "knowledge.jsonl").write_text(
+            json.dumps({"id": "own", "text": "Returns are accepted within 30 days."}) + "\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setenv("AET_KNOWLEDGE_PATH", str(tmp_path / "knowledge.jsonl"))
+
+    def post(**kwargs):
+        return prefixed.post("/prefix" + ENDPOINT, json={"question": "returns"}, **kwargs)
+
+    headers = {"Authorization": "Bearer " + KEY}
+    assert post().status_code == 401
+    assert post(headers=headers).status_code == 200
+    assert post(headers=headers).status_code == 429
+
+    from app.config import Settings
+    values = Settings.model_fields["provider"].annotation.__args__
+    monkeypatch.setenv("AET_PROVIDER", "bedrock" if "bedrock" in values else "ollama")
+    monkeypatch.setenv("AET_SECURITY_MODE", "local")
+    monkeypatch.setattr(foundation, "_is_loopback_client", lambda request: False)
+    assert post().status_code == 403
+    assert {json.loads(event)["route"] for event in events} == {ENDPOINT}
+
+
+@pytest.mark.parametrize("mode", ["local", "hardened"])
+def test_inference_is_refused_without_a_security_decision(monkeypatch, mode):
+    monkeypatch.setenv("AET_PROVIDER", "mock")
+    monkeypatch.setenv("AET_SECURITY_MODE", mode)
+    monkeypatch.setenv("AET_TENANT_KEYS_JSON", json.dumps({"alpha": KEY}))
+    # Simulate the middleware failing to recognise an inference request.
+    monkeypatch.setattr(foundation, "_PROTECTED_PATHS", frozenset())
+    assert client.post(ENDPOINT, json={"question": "returns"}).status_code == 503
+
+
+def test_security_settings_only_in_a_dotenv_file_are_refused(monkeypatch, tmp_path):
+    from app.config import Settings
+    settings_file = tmp_path / "settings-sample.txt"
+    monkeypatch.setitem(Settings.model_config, "env_file", str(settings_file))
+    monkeypatch.setenv("AET_PROVIDER", "mock")
+    for name in ("AET_SECURITY_MODE", "AET_TENANT_KEYS_JSON"):
+        monkeypatch.delenv(name, raising=False)
+    errors = []
+    monkeypatch.setattr(foundation._LOGGER, "error", errors.append)
+
+    settings_file.write_text("AET_SECURITY_MODE=local\n", encoding="utf-8")
+    assert client.post(ENDPOINT, json={"question": "returns"}).status_code == 200
+    assert not errors
+
+    settings_file.write_text(
+        f"AET_SECURITY_MODE=hardened\nAET_TENANT_KEYS_JSON={json.dumps({'alpha': KEY})}\n",
+        encoding="utf-8",
+    )
+    assert client.post(ENDPOINT, json={"question": "returns"}).status_code == 503
+    assert client.get("/ready").status_code == 503
+    assert json.loads(errors[0])["settings"] == ["AET_SECURITY_MODE", "AET_TENANT_KEYS_JSON"]
+    assert "hardened" not in "".join(errors) and KEY not in "".join(errors)
+
+    # The process environment is authoritative once it carries the settings.
+    monkeypatch.setenv("AET_SECURITY_MODE", "hardened")
+    monkeypatch.setenv("AET_TENANT_KEYS_JSON", json.dumps({"alpha": KEY}))
+    assert client.post(ENDPOINT, json={"question": "returns"}).status_code == 401
