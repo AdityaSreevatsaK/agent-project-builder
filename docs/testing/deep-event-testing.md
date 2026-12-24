@@ -13,14 +13,17 @@ Each generated app is executed through FastAPI TestClient in a separate Python
 interpreter with `AET_PROVIDER=mock` and cloud credentials removed from the
 child process environment. No network server or billable model call is started.
 
-Per pairing it executes **28 common scenarios**: health/readiness, repeated
+Per pairing it executes **29 common scenarios**: health/readiness, repeated
 requests, invalid/missing/null/wrong-type/empty inputs, boundary and 8 KiB,
 64 KiB and 1 MiB payloads, malformed JSON/UTF-8, unknown fields, Unicode,
 NUL, HTML/SQL/shell/prompt-injection-shaped strings, synthetic header canaries,
-unknown route redaction, controlled exception sanitisation and an
-eight-request concurrent burst. Each RAG pairing adds **six corpus-state
+unknown route redaction, controlled exception sanitisation, a simulated provider
+failure and an eight-request concurrent burst. Each RAG pairing adds **six corpus-state
 scenarios**: update, malformed records, duplicate IDs, restore, simultaneous
 readers and atomic corpus updates, and final cache visibility.
+
+Synthetic credential and question canaries are searched for in stdout, stderr
+and log records from every logger and level; reports name only the location.
 
 Failures in these deterministic acceptance checks fail CI. All adverse
 requests are synthetic and bounded. Unsafe payload strings are treated as

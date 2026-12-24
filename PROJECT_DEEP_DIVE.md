@@ -740,14 +740,14 @@ There are **29 negative checks per OS/Python job**, or **116 across four jobs**.
 
 `scripts/deep_event_matrix.py` implements a separate **actual ASGI request suite** using credential-stripped, isolated, mock-runtime subprocesses. It intentionally avoids external listeners and paid inference.
 
-Every supported pair receives **28 common synthetic events**, including liveness/readiness, happy-path and repeat stability, request-body validation (missing, null, wrong type, empty, limit and up to 1 MiB), malformed JSON and UTF-8, unknown fields, Unicode/NUL, injection-shaped HTML/SQL/shell/question strings, a synthetic secret-header canary, unknown route, a controlled exception and an eight-client concurrent burst. RAG pairings receive **six further corpus-state events**: valid mutation, invalid JSONL, duplicated IDs, restoration, concurrent readers with atomic writes, and final visibility.
+Every supported pair receives **29 common synthetic events**, including liveness/readiness, happy-path and repeat stability, request-body validation (missing, null, wrong type, empty, limit and up to 1 MiB), malformed JSON and UTF-8, unknown fields, Unicode/NUL, injection-shaped HTML/SQL/shell/question strings, a synthetic secret-header canary, unknown route, a controlled exception, a simulated provider failure and an eight-client concurrent burst. RAG pairings receive **six further corpus-state events**: valid mutation, invalid JSONL, duplicated IDs, restoration, concurrent readers with atomic writes, and final visibility. Synthetic credential and question canaries are searched for in stdout, stderr and log records from every logger and level; reports name only the location.
 
 Math behind the executed scenario count:
 
-- 23 pairings × 28 common events = **644**.
+- 23 pairings × 29 common events = **667**.
 - 12 RAG pairings × 6 RAG-specific events = **72**.
-- Total **716 events per OS/Python environment**.
-- Four environments × 716 = **2,864 deterministic offline acceptance events**.
+- Total **739 events per OS/Python environment**.
+- Four environments × 739 = **2,956 deterministic offline acceptance events**.
 
 [Executed sweep report](docs/testing/deep-event-sweep-2026-11-05.md) records **2,864/2,864** passed at the audited test commit. The later final-cleanup `master` CI also passed all five jobs. The event suite explicitly tested a Windows sharing-violation correction in its synthetic corpus writer. Do not interpret this as a sustained stress test, real malicious document LLM red-team or enterprise security certification.
 
