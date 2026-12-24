@@ -41,3 +41,9 @@ def test_hardened_tenant_corpus_isolation(monkeypatch, tmp_path):
 def test_tenant_path_rejects_traversal():
     with pytest.raises(ValueError):
         tenant_knowledge_path("data/knowledge.jsonl", "../private")
+
+
+def test_hardened_mode_never_resolves_the_shared_corpus(monkeypatch):
+    monkeypatch.setenv("AET_SECURITY_MODE", "hardened")
+    with pytest.raises(ValueError):
+        tenant_knowledge_path("data/knowledge.jsonl", None)

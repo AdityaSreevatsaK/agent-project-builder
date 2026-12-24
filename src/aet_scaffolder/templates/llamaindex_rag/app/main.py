@@ -1,11 +1,14 @@
 """Self-contained LlamaIndex RAG HTTP interface; never deploy unauthenticated."""
 from unicodedata import normalize
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .config import get_settings
-from .foundation import install_foundations, check_security_ready, tenant_knowledge_path
+from .foundation import (
+    install_foundations, check_security_ready, require_security_decision,
+    tenant_knowledge_path,
+)
 from .knowledge import KnowledgeError, load_documents
 from .providers import ProviderError, synthesise
 from .retrieval import retrieve
@@ -75,14 +78,14 @@ def provider_status() -> dict[str, str]:
 
 
 @app.post("/ask", response_model=AskResponse)
-def ask(request: AskRequest, http_request: Request) -> AskResponse:
+def ask(
+    request: AskRequest, tenant: str | None = Depends(require_security_decision)
+) -> AskResponse:
     try:
         settings = get_settings()
         hits = retrieve(
             request.question,
-            load_documents(tenant_knowledge_path(
-                settings.knowledge_path, getattr(http_request.state, "tenant_id", None)
-            )),
+            load_documents(tenant_knowledge_path(settings.knowledge_path, tenant)),
             settings.top_k
         )
         sources = [{"id": hit.id, "text": hit.text} for hit in hits]
