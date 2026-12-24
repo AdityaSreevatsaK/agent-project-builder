@@ -1,13 +1,87 @@
 """Generated-app foundation tests: readiness, request IDs, and log privacy."""
 import json
+import logging
 import re
+from importlib import import_module
+from pathlib import Path
+from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
-from app import foundation
 from app.main import app
 
 client = TestClient(app)
+ENDPOINT = "/ask" if any(route.path == "/ask" for route in app.routes) else "/invoke"
+# Lower-case letters and digits only, so tokenised or lower-cased text still matches.
+CANARY = "aetcanary5e1d9c"
+
+
+class _OutputAudit:
+    """Keep request events and leak locations; never keep or display leaked text."""
+
+    def __init__(self, capfd):
+        self.events = []
+        self._capfd = capfd
+        self._log_leaks = []
+
+    def inspect(self, record):
+        try:
+            text = logging.Formatter().format(record)  # Includes chained exceptions.
+        except Exception:
+            text = ""  # Malformed arguments; the raw fields below still reveal them.
+        text += repr(vars(record))
+        if record.name in ("httpx", "httpx2") and "http://testserver" in text:
+            return  # The test client logs the URLs that it requests itself.
+        if CANARY in text:
+            self._log_leaks.append(f"{record.levelname} record from logger {record.name}")
+        if record.name == "aet.request":
+            self.events.append(record.getMessage())
+
+    def assert_no_leaks(self):
+        """Call before other checks on events, so a failure shows only locations."""
+        output = self._capfd.readouterr()
+        streams = {"stdout": output.out, "stderr": output.err}
+        leaks = self._log_leaks + [name for name, text in streams.items() if CANARY in text]
+        if leaks:
+            pytest.fail("canary found in: " + ", ".join(leaks), pytrace=False)
+
+
+@pytest.fixture
+def audit(monkeypatch, capfd):
+    """Inspect records from every logger and level, even ones that are not emitted."""
+    output = _OutputAudit(capfd)
+    monkeypatch.setattr(logging.Logger, "isEnabledFor", lambda logger, level: True)
+    monkeypatch.setattr(
+        logging.Logger, "callHandlers", lambda logger, record: output.inspect(record)
+    )
+    return output
+
+
+def _break_provider(monkeypatch):
+    """Make this template's model call fail with a message that repeats the prompt."""
+    calls = []
+
+    def fail(*args, **kwargs):
+        calls.append(True)
+        raise OSError(f"provider rejected the prompt: {CANARY}")
+
+    monkeypatch.setenv("AET_PROVIDER", "ollama")
+    # Look beside the tested package: with several generated apps installed in one
+    # environment, the import system can supply another project's app.providers.
+    package = Path(import_module("app").__file__).parent
+    has_providers = (package / "providers.py").is_file()
+    providers = import_module("app.providers") if has_providers else None
+    if providers is None:  # Strands: fail inside the real agent loop.
+        monkeypatch.setenv("AET_PROVIDER", "mock")
+        monkeypatch.setattr("app.offline_model.OfflineModel.stream", fail)
+    elif hasattr(providers, "create_llm"):  # LlamaIndex
+        monkeypatch.setattr(
+            providers, "create_llm", lambda settings: SimpleNamespace(complete=fail)
+        )
+    else:
+        monkeypatch.setattr("urllib.request.urlopen", fail)
+    return calls
 
 
 def test_health_is_liveness_only():
@@ -30,37 +104,46 @@ def test_invalid_provider_configuration_is_not_disclosed(monkeypatch):
     assert "not-a-real-provider" not in result.text
 
 
-def test_server_issued_request_id_and_redacted_structured_log(monkeypatch):
-    events = []
-    monkeypatch.setattr(foundation._LOGGER, "info", events.append)
+def test_server_issued_request_id_and_redacted_structured_log(monkeypatch, audit):
     monkeypatch.setenv("AET_LOG_LEVEL", "INFO")
     response = client.get(
-        "/health?token=top-secret-query",
+        f"/health?token={CANARY}",
         headers={"X-Request-ID": "client-controlled-id",
-                 "Authorization": "Bearer top-secret-header"},
+                 "Authorization": f"Bearer {CANARY}"},
     )
     assert response.status_code == 200
+    audit.assert_no_leaks()
     identifier = response.headers["X-Request-ID"]
     assert re.fullmatch(r"[a-f0-9]{32}", identifier)
     assert identifier != "client-controlled-id"
-    assert len(events) == 1
-    payload = json.loads(events[0])
+    assert len(audit.events) == 1
+    payload = json.loads(audit.events[0])
     assert payload["event"] == "request_completed"
     assert payload["request_id"] == identifier
     assert payload["route"] == "/health"
     assert payload["status_code"] == 200
     assert payload["duration_ms"] >= 0
-    assert "top-secret" not in events[0]
-    assert "Authorization" not in events[0]
+    assert "Authorization" not in audit.events[0]
 
 
-def test_unknown_path_is_not_logged_verbatim(monkeypatch):
-    events = []
-    monkeypatch.setattr(foundation._LOGGER, "info", events.append)
-    response = client.get("/secret-document-123")
+@pytest.mark.parametrize("provider_fails", [False, True])
+def test_question_and_credentials_are_never_logged(monkeypatch, audit, provider_fails):
+    monkeypatch.setenv("AET_PROVIDER", "mock")
+    calls = _break_provider(monkeypatch) if provider_fails else []
+    response = client.post(
+        ENDPOINT, json={"question": f"What is the return policy? {CANARY}"},
+        headers={"Authorization": f"Bearer {CANARY}", "X-Request-ID": CANARY},
+    )
+    assert response.status_code == (503 if provider_fails else 200)
+    assert bool(calls) == provider_fails
+    audit.assert_no_leaks()
+
+
+def test_unknown_path_is_not_logged_verbatim(audit):
+    response = client.get(f"/{CANARY}")
     assert response.status_code == 404
-    assert json.loads(events[0])["route"] == "<unmatched>"
-    assert "secret-document-123" not in events[0]
+    audit.assert_no_leaks()
+    assert json.loads(audit.events[0])["route"] == "<unmatched>"
 
 
 def test_live_provider_is_locally_ready_without_paid_probe(monkeypatch):
@@ -75,20 +158,16 @@ def test_live_provider_is_locally_ready_without_paid_probe(monkeypatch):
     assert diagnostic.json() == {"provider": live, "connectivity": "not_checked"}
 
 
-def test_unexpected_exception_is_sanitised(monkeypatch):
-    events = []
-    monkeypatch.setattr(foundation._LOGGER, "info", events.append)
-
+def test_unexpected_exception_is_sanitised(audit):
     @app.get("/__internal_test_failure")
     def crash_for_test():
-        raise RuntimeError("a-private-secret")
+        raise RuntimeError(CANARY)
 
     response = client.get("/__internal_test_failure")
     assert response.status_code == 500
     assert response.json() == {"detail": "Internal server error"}
-    assert "a-private-secret" not in response.text
-    event = json.loads(events[-1])
+    audit.assert_no_leaks()
+    event = json.loads(audit.events[-1])
     assert event["event"] == "request_failed"
     assert event["exception_type"] == "RuntimeError"
     assert event["route"] == "<unmatched>"
-    assert "a-private-secret" not in events[-1]

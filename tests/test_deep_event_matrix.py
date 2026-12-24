@@ -53,6 +53,35 @@ def test_child_probes_require_unique_full_scenario_coverage(monkeypatch, tmp_pat
     assert result["failure_stage"] == "incomplete_scenarios"
 
 
+@pytest.mark.parametrize("location", ["stdout", "stderr", "log_records"])
+def test_leaked_canary_fails_the_pair_and_reports_only_its_location(monkeypatch, location):
+    """An otherwise passing application must fail, without republishing the text."""
+    leaked = "question: " + audit.QUESTION_CANARY + "\n"
+    evidence = {
+        "passed": True, "count": len(audit.SCENARIOS),
+        "events": [{"scenario": name, "passed": True} for name in audit.SCENARIOS],
+        "security": {
+            "synthetic_header_canary_not_logged": True,
+            "synthetic_question_canary_not_logged": location != "log_records",
+        },
+    }
+    process = SimpleNamespace(
+        returncode=0,
+        stdout=(leaked if location == "stdout" else "") + audit.MARKER + json.dumps(evidence),
+        stderr=leaked if location == "stderr" else "",
+    )
+    monkeypatch.setattr(audit, "supported_pairs", lambda: [("tool-agent", "mock")])
+    monkeypatch.setattr(audit, "generate", lambda *args, **kwargs: Path("synthetic"))
+    monkeypatch.setattr(audit, "validate_project", lambda project: SimpleNamespace(ok=True))
+    monkeypatch.setattr(audit.subprocess, "run", lambda *args, **kwargs: process)
+    report, rows, failures, security = audit.run_matrix()
+    assert report["status"] == security["status"] == "fail"
+    assert [(item["failure_stage"], item["canary_locations"]) for item in failures] == [
+        ("canary_leak", [location])
+    ]
+    assert audit.QUESTION_CANARY not in json.dumps([report, rows, failures, security])
+
+
 def test_child_probe_strips_host_credentials(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_API_KEY", "synthetic-secret-do-not-pass")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic-secret-do-not-pass")

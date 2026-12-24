@@ -4,6 +4,7 @@ LlamaIndex's bundled regex extractor consults NLTK stopwords at runtime.
 We override ONLY keyword tokenisation; index storage, retrieval, scoring and
 source-node identities remain LlamaIndex-native.
 """
+import logging
 import re
 from functools import lru_cache
 
@@ -13,6 +14,10 @@ from llama_index.core.llms import MockLLM
 from llama_index.core.schema import TextNode
 
 from .knowledge import Document
+
+# This library logger writes question and passage text. A filter drops its records
+# whatever log levels the application sets, before or after this import.
+logging.getLogger(KeywordTableSimpleRetriever.__module__).addFilter(lambda record: False)
 
 _WORDS = re.compile(r"[a-z0-9]{2,}", re.IGNORECASE)
 _STOPWORDS = frozenset({

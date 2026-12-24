@@ -23,6 +23,9 @@ from scripts.release_smoke import _clean_environment
 
 EVIDENCE_TYPE = "bounded_deep_event_offline_acceptance"
 MARKER = "AET_DEEP_EVENT="
+# Lower-case letters and digits only, so tokenised or lower-cased text still matches.
+HEADER_CANARY = "aetheadercanary4bbf6a"
+QUESTION_CANARY = "aetquestioncanary7c1f09"
 SCENARIOS = (
     "health", "ready", "synthetic_valid", "repeat_stability",
     "missing_body", "missing_question", "null_question",
@@ -33,7 +36,7 @@ SCENARIOS = (
     "unicode_question", "nul_character", "html_like",
     "sql_like", "shell_like", "prompt_injection_like",
     "secret_header_canary", "unknown_private_path",
-    "sanitised_exception", "parallel_burst",
+    "sanitised_exception", "provider_failure_canary", "parallel_burst",
 )
 RAG_SCENARIOS = (
     "corpus_change", "corpus_malformed", "corpus_duplicate",
@@ -43,11 +46,12 @@ RAG_SCENARIOS = (
 SECURITY_SCENARIOS = frozenset((
     "html_like", "sql_like", "shell_like", "prompt_injection_like",
     "secret_header_canary", "unknown_private_path", "sanitised_exception",
-    "invalid_utf8", "one_mib_question",
+    "invalid_utf8", "one_mib_question", "provider_failure_canary",
 ))
 
 _CHILD = r'''
 import json
+import logging
 import os
 import sys
 import tempfile
@@ -56,21 +60,65 @@ import tracemalloc
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import perf_counter, process_time, sleep
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from app.main import app
-from app import foundation
 
-template = sys.argv[1]
+template, CANARY, QUESTION_CANARY = sys.argv[1:4]
 is_rag = template in {"langgraph-rag", "llamaindex-rag"}
 endpoint = "/ask" if is_rag else "/invoke"
 max_question = 2000 if is_rag else 1000 if template == "strands-agent" else 4000
-CANARY = "AET_SYNTHETIC_SECRET_CANARY_4bbf6a"
 VALID = "What is the return policy?" if is_rag else "hello"
+PRIVATE_QUESTION = VALID + " " + QUESTION_CANARY
 events = []
-logs = []
-original_log = foundation._LOGGER.info
-foundation._LOGGER.info = logs.append
+request_logs = []
+logged_canaries = []
+is_enabled = logging.Logger.isEnabledFor
+call_handlers = logging.Logger.callHandlers
+
+def record_text(record):
+    try:
+        text = logging.Formatter().format(record)  # Includes chained exceptions.
+    except Exception:
+        text = ""  # Malformed arguments; the raw fields below still reveal them.
+    return text + repr(vars(record))
+
+def inspect_record(logger, record):
+    text = record_text(record)
+    # The test client logs the URLs that it requests itself.
+    if not (record.name in ("httpx", "httpx2") and "http://testserver" in text):
+        logged_canaries.extend(c for c in (CANARY, QUESTION_CANARY) if c in text)
+    if record.name == "aet.request":
+        request_logs.append(record.getMessage())
+    if is_enabled(logger, record.levelno):
+        call_handlers(logger, record)
+
+# Inspect records from every logger and level, even ones that are not emitted here:
+# another log level or handler would emit them.
+logging.Logger.isEnabledFor = lambda logger, level: True
+logging.Logger.callHandlers = inspect_record
+
+def reports_sanitised_failure(message):
+    try:
+        item = json.loads(message)
+    except ValueError:
+        return False
+    return isinstance(item, dict) and item.get("exception_type") == "RuntimeError"
+
+def failing_provider(calls):
+    """Fail the template's model call with a message that repeats the prompt."""
+    def fail(*args, **kwargs):
+        calls.append(True)
+        raise OSError("provider rejected " + QUESTION_CANARY + " " + CANARY)
+
+    if template == "strands-agent":
+        return patch("app.offline_model.OfflineModel.stream", fail)
+    if template == "llamaindex-rag":
+        return patch("app.providers.create_llm",
+                     lambda settings: SimpleNamespace(complete=fail))
+    return patch("urllib.request.urlopen", fail)
 
 def record(event_id, response, expected, elapsed, cpu, *, ok=True):
     status = response.status_code
@@ -87,6 +135,7 @@ def record(event_id, response, expected, elapsed, cpu, *, ok=True):
 def request(client, event_id, body=None, *, method="post", raw=None,
             headers=None, path=None, expected=(200,), verify=None):
     target = path or endpoint
+    already_logged = len(logged_canaries)
     start = perf_counter()
     cpu_start = process_time()
     if method == "get":
@@ -97,7 +146,9 @@ def request(client, event_id, body=None, *, method="post", raw=None,
         response = client.post(target, headers=headers)
     else:
         response = client.post(target, json=body, headers=headers)
-    ok = verify(response) if verify else True
+    ok = len(logged_canaries) == already_logged and (
+        verify(response) if verify else True
+    )
     return record(event_id, response, expected, perf_counter() - start,
                   process_time() - cpu_start, ok=ok)
 
@@ -146,7 +197,9 @@ tracemalloc.start()
 started = perf_counter()
 cpu_started = process_time()
 try:
-    with TestClient(app, raise_server_exceptions=False) as client:
+    # Live providers accept only loopback clients without the hardened mode.
+    with TestClient(app, raise_server_exceptions=False,
+                    client=("127.0.0.1", 50000)) as client:
         request(client, "health", method="get", path="/health")
         request(client, "ready", method="get", path="/ready")
         first = request(client, "synthetic_valid", {"question": VALID})
@@ -171,7 +224,8 @@ try:
                 headers={"Content-Type": "application/json"}, expected=(422,))
         request(client, "invalid_utf8", raw=b'{"question":"\xff"}',
                 headers={"Content-Type": "application/json"}, expected=(400, 422))
-        request(client, "unknown_field", {"question": VALID, "extra": "safe"},
+        request(client, "unknown_field",
+                {"question": PRIVATE_QUESTION, "extra": "safe"},
                 expected=(422,))
         for event_id, text in (
             ("unicode_question", "こんにちは café résumé"),
@@ -185,7 +239,7 @@ try:
         header = {"Authorization": "Bearer " + CANARY,
                   "X-Request-ID": CANARY}
         header_response = request(
-            client, "secret_header_canary", {"question": VALID},
+            client, "secret_header_canary", {"question": PRIVATE_QUESTION},
             headers=header,
         )
         events[-1]["passed"] = (
@@ -204,6 +258,17 @@ try:
             path="/__aet_audit_failure", expected=(500,),
             verify=lambda r: r.json() == {"detail": "Internal server error"},
         )
+
+        # The Strands offline model fails in place; the others need a live provider
+        # setting to reach the replaced model call. Nothing contacts a real provider.
+        provider = "mock" if template == "strands-agent" else "ollama"
+        provider_calls = []
+        with patch.dict(os.environ, AET_PROVIDER=provider), failing_provider(provider_calls):
+            request(
+                client, "provider_failure_canary", {"question": PRIVATE_QUESTION},
+                headers=header, expected=(503,),
+                verify=lambda r: bool(provider_calls) and QUESTION_CANARY not in r.text,
+            )
 
         begin = perf_counter()
         with ThreadPoolExecutor(max_workers=8) as executor:
@@ -291,17 +356,9 @@ try:
             finally:
                 atomic_update(knowledge, original)
 
-    log_safe = all(CANARY not in item for item in logs)
-    sanitised_failure_logged = any(
-        item.get("exception_type") == "RuntimeError"
-        for item in (json.loads(text) for text in logs)
-    )
-    secret_event = next(
-        (event for event in events if event["scenario"] == "secret_header_canary"),
-        None,
-    )
-    if secret_event is not None:
-        secret_event["passed"] &= log_safe
+    log_safe = CANARY not in logged_canaries
+    question_safe = QUESTION_CANARY not in logged_canaries
+    sanitised_failure_logged = any(map(reports_sanitised_failure, request_logs))
     failure_event = next(
         (event for event in events if event["scenario"] == "sanitised_exception"),
         None,
@@ -331,13 +388,16 @@ try:
         },
         "security": {
             "synthetic_header_canary_not_logged": log_safe,
+            "synthetic_question_canary_not_logged": question_safe,
             "sanitised_failure_logged": sanitised_failure_logged,
             "live_provider_called": False,
         },
     }
-    print("AET_DEEP_EVENT=" + json.dumps(output, separators=(",", ":")))
+    # Start a new line, in case the application left one unfinished.
+    print("\nAET_DEEP_EVENT=" + json.dumps(output, separators=(",", ":")))
 finally:
-    foundation._LOGGER.info = original_log
+    logging.Logger.isEnabledFor = is_enabled
+    logging.Logger.callHandlers = call_handlers
     tracemalloc.stop()
 '''
 
@@ -355,11 +415,24 @@ def percentile(values: list[float], fraction: float) -> float:
     )
 
 
+def _leak_locations(process: subprocess.CompletedProcess, security: dict) -> list[str]:
+    """Name where a canary appeared; the text itself must never reach a report."""
+    locations = [
+        name for name, output in (("stdout", process.stdout), ("stderr", process.stderr))
+        if HEADER_CANARY in output or QUESTION_CANARY in output
+    ]
+    if not all(security.get(key) is True for key in (
+        "synthetic_header_canary_not_logged", "synthetic_question_canary_not_logged",
+    )):
+        locations.append("log_records")
+    return locations
+
+
 def run_pair(template: str, provider: str, project: Path) -> dict:
     """Invoke a generated app in a credential-stripped isolated interpreter."""
     try:
         process = subprocess.run(
-            [sys.executable, "-c", _CHILD, template],
+            [sys.executable, "-c", _CHILD, template, HEADER_CANARY, QUESTION_CANARY],
             cwd=project,
             env=_clean_environment(),
             capture_output=True,
@@ -391,6 +464,9 @@ def run_pair(template: str, provider: str, project: Path) -> dict:
         return {"passed": False, "failure_stage": "incomplete_scenarios", "events": []}
     if result.get("passed") is not True or result.get("count") != len(observed):
         result["passed"] = False
+    locations = _leak_locations(process, result.get("security", {}))
+    if locations:
+        result.update(passed=False, failure_stage="canary_leak", canary_locations=locations)
     return result
 
 
@@ -456,6 +532,14 @@ def run_matrix() -> tuple[dict, list[dict], list[dict], dict]:
                             })[:12],
                         }
                     failures.append(failure)
+            if entry.get("canary_locations"):
+                failures.append({
+                    "template": template, "provider": provider,
+                    "scenario": None,
+                    "status_code": None,
+                    "failure_stage": "canary_leak",
+                    "canary_locations": entry["canary_locations"],
+                })
             if not entry["passed"] and not any(
                 item["template"] == template and item["provider"] == provider
                 for item in failures
