@@ -23,6 +23,11 @@ _STOPWORDS = frozenset({
     "this", "those", "to", "was", "were", "what", "when", "where",
     "which", "who", "why", "will", "with", "you", "your",
 })
+# Keep in step with the passage limit enforced by knowledge.load_documents.
+_MAX_PASSAGE_CHARS = 4000
+# LlamaIndex indexes only 10 terms per passage by default. A term needs at least
+# two characters plus a separator, so no permitted passage can exceed this bound.
+_MAX_KEYWORDS_PER_PASSAGE = (_MAX_PASSAGE_CHARS + 1) // 3
 
 
 def _keywords(text: str, limit: int) -> set[str]:
@@ -55,7 +60,10 @@ def _index_for_documents(documents: tuple[Document, ...]) -> _OfflineKeywordInde
     """Reuse a native LlamaIndex index; create a new retriever for each query."""
     nodes = [TextNode(id_=document.id, text=document.text) for document in documents]
     # Explicit MockLLM prevents default model resolution or paid API calls.
-    return _OfflineKeywordIndex(nodes, llm=MockLLM(max_tokens=64))
+    return _OfflineKeywordIndex(
+        nodes, llm=MockLLM(max_tokens=64),
+        max_keywords_per_chunk=_MAX_KEYWORDS_PER_PASSAGE,
+    )
 
 
 def retrieve(question: str, documents: list[Document], top_k: int) -> list[Document]:
