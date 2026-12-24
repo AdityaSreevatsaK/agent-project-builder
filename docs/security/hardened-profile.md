@@ -5,6 +5,7 @@
 ## Required operator setup
 
 1. Generate independent random bearer tokens with at least 32 ASCII characters and store them in a secret manager. Inject `AET_TENANT_KEYS_JSON` as a process environment variable, e.g. a JSON mapping from tenant ID to token. Never commit or print tokens, or put them in `.env`.
+   - `AET_SECURITY_MODE`, `AET_TENANT_KEYS_JSON` and the limits in step 4 are read from the **process environment only**, never from `.env`. If one is present in the project's `.env` and missing from the process environment, `POST /invoke`, `POST /ask` and `GET /ready` return 503, and a `security_settings_not_applied` log event names the setting without its value. The exception is an explicit `AET_SECURITY_MODE=local`, which is already the default. When both are set, the process environment wins.
 2. Set `AET_SECURITY_MODE=hardened`. Every `POST /invoke` and `POST /ask` requires a matching `Authorization: Bearer <token>` header. No token or an invalid token returns 401. Invalid server-side key configuration returns 503.
 3. For RAG, provision one corpus per tenant under `data/tenants/<tenant>/knowledge.jsonl`. If `AET_KNOWLEDGE_PATH` is changed, the `tenants` directory is created beneath that file's parent. Tenant IDs are validated; symlinks and paths escaping the tenant root are rejected. Missing tenant corpus returns 503, never shared documents.
 4. Configure `AET_TENANT_RATE_PER_MINUTE` (default 30), `AET_GLOBAL_RATE_PER_MINUTE` (300), `AET_MAX_CONCURRENT` (20), `AET_MAX_TENANT_CONCURRENT` (5). Add `AET_TENANT_DAILY_REQUEST_LIMIT` (default 100) and `AET_GLOBAL_DAILY_REQUEST_LIMIT` (1000) to cap request attempts during any rolling 24-hour period. These limits are process-local and return 429 when exceeded.
@@ -15,6 +16,12 @@
 `GET /health` is liveness. `GET /ready` validates local configuration and, for RAG, the tenant corpora. A 200 response does **not** mean the cloud provider can be reached. `GET /provider-status` reports `{"provider":"...","connectivity":"not_checked"}`; it makes no paid inference request. Provider availability requires separately authorised tests.
 
 Request logs contain server-generated IDs, fixed route names, status and duration, but no bodies, credentials, exception messages or arbitrary paths. Set `AET_OPERATOR_STACK_FRAMES=1` only on a protected operator log channel to include sanitised frame metadata without SDK exception messages.
+
+## Enforcement and existing projects
+
+Requests are classified by the route that the application's router selects, not by the URL text. The same authentication, limits and local-profile remote-client check therefore apply with no prefix, with an ASGI root path and when the app is mounted in a parent application. Inference handlers also depend on `require_security_decision` and return 503 if no decision was recorded for the request. Add that dependency to any inference route you create, and add the route's path to `_PROTECTED_PATHS`.
+
+Generated projects are standalone copies and do not update themselves. Projects generated before this change should adopt the current `app/foundation.py`, and add the `require_security_decision` dependency to their `/invoke` or `/ask` handler in `app/main.py`.
 
 ## Limits and threat model
 

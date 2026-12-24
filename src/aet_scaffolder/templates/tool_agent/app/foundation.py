@@ -3,6 +3,10 @@
 Local mode preserves the offline demo. Hardened mode requires per-tenant bearer
 keys and applies process-local request and concurrency limits. A trusted ingress
 must still enforce TLS, distributed quotas and network isolation.
+
+Requests are classified with the router's own matching, so a root path or a parent
+mount cannot separate a request from its checks. Inference handlers additionally
+depend on ``require_security_decision`` and refuse to run without one.
 """
 import hmac
 import ipaddress
@@ -12,13 +16,16 @@ import os
 import re
 import traceback
 from collections import deque
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 from time import monotonic, perf_counter
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic_settings import DotEnvSettingsSource
+from starlette.routing import Match
 
 _LOGGER = logging.getLogger("aet.request")
 if not _LOGGER.handlers:
@@ -29,6 +36,14 @@ _LOGGER.propagate = False
 
 _KNOWN_PATHS = frozenset({"/invoke", "/ask", "/health", "/ready", "/provider-status"})
 _PROTECTED_PATHS = frozenset({"/invoke", "/ask"})
+# Read from the process environment only; see _reject_unapplied_settings.
+_SECURITY_SETTINGS = (
+    "AET_SECURITY_MODE", "AET_TENANT_KEYS_JSON",
+    "AET_TENANT_RATE_PER_MINUTE", "AET_GLOBAL_RATE_PER_MINUTE",
+    "AET_MAX_CONCURRENT", "AET_MAX_TENANT_CONCURRENT",
+    "AET_TENANT_DAILY_REQUEST_LIMIT", "AET_GLOBAL_DAILY_REQUEST_LIMIT",
+)
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _TENANT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _LOCK = Lock()
 _GLOBAL_REQUESTS: deque[float] = deque()
@@ -37,6 +52,13 @@ _GLOBAL_DAILY_REQUESTS: deque[float] = deque()
 _TENANT_DAILY_REQUESTS: dict[str, deque[float]] = {}
 _TENANT_IN_FLIGHT: dict[str, int] = {}
 _IN_FLIGHT = 0
+
+
+@dataclass(frozen=True)
+class _SecurityDecision:
+    """Proof that the middleware admitted a request; no tenant in local mode."""
+
+    tenant_id: str | None
 
 
 def _positive_limit(name: str, default: int) -> int:
@@ -56,8 +78,43 @@ def security_mode() -> str:
     return mode
 
 
+def _unapplied_security_settings(env_file: str | Path) -> set[str]:
+    """Name security settings that a dotenv file sets but this process ignores."""
+    from .config import Settings
+    # The same parser as Settings, so both agree on what the file contains.
+    values = DotEnvSettingsSource(Settings, env_file=env_file).env_vars
+    return {
+        name for name in _SECURITY_SETTINGS
+        if name.lower() in values and name not in os.environ
+        # An explicit local mode is already the default, so nothing is lost.
+        and not (name == "AET_SECURITY_MODE" and values[name.lower()] == "local")
+    }
+
+
+def _reject_unapplied_settings() -> None:
+    """Refuse service instead of silently ignoring security settings in a file."""
+    from .config import Settings
+    configured = Settings.model_config.get("env_file")
+    if configured is None:
+        return
+    env_files = [configured] if isinstance(configured, (str, Path)) else configured
+    names: set[str] = set()
+    for env_file in env_files:
+        # The project's own file still counts when started from another directory.
+        for candidate in (Path(env_file), _PROJECT_ROOT / env_file):
+            names |= _unapplied_security_settings(candidate)
+    if names:
+        _LOGGER.error(json.dumps({
+            "event": "security_settings_not_applied",
+            "settings": sorted(names),
+            "action": "Set these in the process environment; the dotenv file is not used for them",
+        }, separators=(",", ":")))
+        raise ValueError("Security settings are not in the process environment")
+
+
 def check_security_ready() -> dict[str, str]:
     """Validate production keys and limits without contacting a paid provider."""
+    _reject_unapplied_settings()
     if security_mode() == "local":
         return {}
     try:
@@ -87,12 +144,14 @@ def check_security_ready() -> dict[str, str]:
 def tenant_knowledge_path(default_path: str, tenant: str | None) -> str:
     """Isolate RAG data by authenticated tenant; never fall back to shared data."""
     if tenant is None:
+        if security_mode() != "local":
+            raise ValueError("Tenant required")
         return default_path
     if not _TENANT_ID.fullmatch(tenant):
         raise ValueError("Invalid tenant")
     source = Path(default_path).expanduser()
     if not source.is_absolute():
-        source = Path(__file__).resolve().parent.parent / source
+        source = _PROJECT_ROOT / source
     root = source.parent / "tenants"
     tenant_dir = root / tenant
     target = tenant_dir / source.name
@@ -182,6 +241,33 @@ def _release(tenant: str) -> None:
             del _TENANT_IN_FLIGHT[tenant]
 
 
+def _matched_route_path(app: FastAPI, request: Request) -> str | None:
+    """Return the declared path of the route that the router will select.
+
+    Comparing the raw URL path instead would miss root paths and parent mounts.
+    """
+    partial = None
+    for route in app.routes:
+        match, _ = route.matches(request.scope)
+        if match is Match.FULL:
+            return getattr(route, "path", None)
+        if match is Match.PARTIAL and partial is None:
+            partial = getattr(route, "path", None)
+    return partial
+
+
+async def require_security_decision(request: Request) -> str | None:
+    """Return the admitted tenant, or refuse if no security decision was made.
+
+    Every inference handler must depend on this, so that a request the middleware
+    did not recognise as protected is refused instead of served.
+    """
+    decision = getattr(request.state, "aet_security_decision", None)
+    if not isinstance(decision, _SecurityDecision):
+        raise HTTPException(status_code=503, detail="Invalid service configuration")
+    return decision.tenant_id
+
+
 def install_foundations(app: FastAPI) -> None:
     """Add sanitised logging, local-only live access and opt-in tenant controls."""
 
@@ -192,11 +278,14 @@ def install_foundations(app: FastAPI) -> None:
         exception_type = None
         stack = None
         reserved_tenant = None
+        route_path = None
+        # A parent application shares this state; never inherit a decision from it.
+        request.state.aet_security_decision = None
         try:
-            if request.url.path in _PROTECTED_PATHS:
-                mode = security_mode()
-                if mode == "hardened":
-                    keys = check_security_ready()
+            route_path = _matched_route_path(app, request)
+            if route_path in _PROTECTED_PATHS:
+                keys = check_security_ready()
+                if security_mode() == "hardened":
                     tenant = _authenticate(request, keys)
                     if tenant is None:
                         response = JSONResponse(status_code=401, content={"detail": "Authentication required"})
@@ -209,6 +298,7 @@ def install_foundations(app: FastAPI) -> None:
                         else:
                             reserved_tenant = tenant
                             request.state.tenant_id = tenant
+                            request.state.aet_security_decision = _SecurityDecision(tenant)
                             response = await call_next(request)
                 else:
                     # Never permit remote clients to spend live-provider capacity
@@ -219,6 +309,7 @@ def install_foundations(app: FastAPI) -> None:
                         )
                     else:
                         request.state.tenant_id = None
+                        request.state.aet_security_decision = _SecurityDecision(None)
                         response = await call_next(request)
             else:
                 response = await call_next(request)
@@ -238,9 +329,8 @@ def install_foundations(app: FastAPI) -> None:
             if reserved_tenant is not None:
                 _release(reserved_tenant)
         response.headers["X-Request-ID"] = request_id
-        path = request.url.path
-        if path not in _KNOWN_PATHS:
-            path = "<unmatched>"
+        # Only fixed route names are logged, never the requested path.
+        path = route_path if route_path in _KNOWN_PATHS else "<unmatched>"
         log_level = os.environ.get("AET_LOG_LEVEL", "INFO").upper()
         _LOGGER.setLevel(log_level if log_level in
                          {"DEBUG", "INFO", "WARNING", "ERROR"} else "INFO")
