@@ -15,7 +15,35 @@ Studio starts with its own Python interpreter available. Add another trusted exe
 
 Ollama projects support an optional local model identifier. Cloud providers expose optional model, deployment, region and endpoint fields according to the selected template. They populate only .env.example. Review the [provider configuration contract](../provider-configuration.md). Never enter credentials in these fields; Studio does not collect credentials or make live provider calls.
 
-For a headless equivalent, preview without writes:
+## RAG settings and your own documents
+
+Templates that answer from documents (langgraph-rag and llamaindex-rag) show a Retrieval (RAG) section, with any provider:
+
+1. Set **Passages retrieved per question (top-k)**, from 1 to 5. The default is 2.
+2. Optionally choose your own .md or .txt files. The status line lists the files in use and the number of passages. Without files, the project uses the bundled sample documents.
+3. Review the plan. It shows the number of files, passages and bytes, a SHA-256 hash and the destination path, but no document names or text. Changing top-k or the documents needs a fresh review.
+
+| Limit | Value |
+| --- | --- |
+| Files | 1 to 30, .md or .txt, valid UTF-8 |
+| Size | 200 KB per file, 2 MB per upload request |
+| Passages | Split at up to 600 characters; at most 200 passages and 1 MB in total |
+
+The browser checks file count, type, size and encoding before uploading, and Studio checks them again. If a new selection is rejected, the previous one stays in use. **Remove documents** returns to the samples. Documents cannot be changed while a job is running or an agent is active.
+
+The documents are written to data/documents.jsonl in the new project, and .env.example points AET_KNOWLEDGE_PATH at that file and sets AET_TOP_K. The sample data/knowledge.jsonl stays, because the generated tests use it. The managed mock agent answers from your documents by quoting the best-matching passage; this tests retrieval, not the quality of a live model's answers.
+
+**Privacy:** Studio holds the documents in memory only, until they are written to the project. Removing or replacing them, or closing Studio, discards that copy; reloading the page only clears the selection. Document text and names are never added to the job journal, the plan or an exported configuration. The generated project does contain your document text, so check data/documents.jsonl before you commit or share the project. Do not add secrets or confidential text.
+
+The command-line equivalent reads the documents from a directory. Add --execute to generate:
+
+~~~bash
+agentkit build demo --workspace . --template langgraph-rag --top-k 3 --documents ./my-docs
+~~~
+
+## Headless equivalent
+
+Preview without writes:
 
 ~~~bash
 agentkit build demo --workspace . --template langgraph-rag --provision
@@ -30,6 +58,8 @@ Add --execute to authorise the plan and package downloads. Without --provision t
 | Studio cannot open / invalid session | Use the printed private URL; if port occupied relaunch with --port 0. Never share the token. |
 | Interpreter rejected | Use a trusted absolute Python 3.11/3.12 executable; verify venv/ensurepip and relaunch. |
 | Plan rejected | Check template/provider compatibility, reserved names, destination existence and allowlisted example fields; review again. |
+| Documents rejected | Read the message: check the file type, UTF-8 encoding and the limits under RAG settings. Split or shorten large documents. |
+| Plan rejected after uploading documents | Studio may have restarted or received newer documents from another tab. Choose the files again and review. |
 | Installation or test stage fails | Inspect retained project locally, rerun the failed stage in its .venv, or choose a fresh name. No automatic destructive retry. |
 | Journal interrupted / agent cannot start after restart | Inspect retained project/processes; journal is status only. Build a fresh verified mock project to use managed testing. |
 | No cloud agent launch | Expected: cloud/Ollama source generation only. Follow generated README for separately authorised manual setup. |
@@ -51,8 +81,8 @@ Loopback binding, an unguessable session token, strict Host/Origin validation, n
 
 ## Verification
 
-The standard branch CI retains its existing four-platform test matrix. The Python 3.12 Linux and Windows legs additionally exercise the shared Studio lifecycle through the headless CLI, with real isolated installation, generated tests and a temporary localhost HTTP probe. The Python 3.12 jobs also run an actual Chromium browser workflow for compatible selections, cloud example configuration, import/export, explicit approval, source generation, session reload, unauthenticated API rejection, real mock provisioning, managed application launch, interactive invocation and shutdown. This is automated browser acceptance, not an independent developer trial.
+The standard branch CI retains its existing four-platform test matrix. The Python 3.12 Linux and Windows legs additionally exercise the shared Studio lifecycle through the headless CLI, with real isolated installation, generated tests and a temporary localhost HTTP probe. The Python 3.12 jobs also run an actual Chromium browser workflow for compatible selections, cloud example configuration, import/export, explicit approval, source generation, session reload, unauthenticated API rejection, RAG settings with synthetic documents, real mock provisioning, managed application launch, interactive invocation (including an answer from an uploaded document) and shutdown. This is automated browser acceptance, not an independent developer trial.
 
 ## Outstanding milestones
 
-Configuration import accepts the exported version-1 JSON (with optional Ollama model and provider settings) and still requires fresh plan review and approval. Automatic resume, wider interpreter discovery (including Windows launcher registry), deployment profiles, broader browser coverage, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.
+Configuration import accepts the exported version-1 JSON (with optional Ollama model, provider settings and RAG top-k) and still requires fresh plan review and approval. Uploaded documents are never part of that file, so choose them again after importing. Automatic resume, wider interpreter discovery (including Windows launcher registry), configurable tools, structured output, deployment profiles, broader browser coverage, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.
