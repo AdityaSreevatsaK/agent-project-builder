@@ -32,7 +32,7 @@ def test_simple_guide_has_prerequisites_and_copy_paste_flows():
     assert "Step 2. Try everything" in GUIDE
     assert "-Flow all" in GUIDE
     assert "git clone https://github.com/" in GUIDE
-    assert "cd agentic-engineering-toolkit" in GUIDE
+    assert "cd agent-project-builder" in GUIDE
     assert "PowerShell" in GUIDE
     assert "no credentials" in GUIDE.lower() or "no api key" in GUIDE.lower()
     for template in TEMPLATES:

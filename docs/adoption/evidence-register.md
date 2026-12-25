@@ -28,7 +28,7 @@ AET is a publicly accessible, Apache-2.0-licensed agent project scaffolder with 
 
 ## Pending gates
 
-- Repo owner must activate GitHub ruleset for `master`. [Issue #13](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/issues/13) remains open.
+- Repo owner must activate GitHub ruleset for `master`. [Issue #13](https://github.com/AdityaSreevatsaK/agent-project-builder/issues/13) remains open.
 - Obtain any needed permission for real reviewer trials.
 - Independent fresh-user trials are **optional if reviewers become available**; do not make lack of volunteers an engineering milestone blocker.
 - If beneficial, complete matched productivity trials with balanced order before making improvement claims.

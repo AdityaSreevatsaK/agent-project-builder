@@ -33,7 +33,7 @@ Keep five required CI jobs, all generated-app tests and browser, Docker, isolati
 3. Delete only individually reviewed IDs using the endpoint shown below. Check current metadata immediately before each operation; if state changed, stop and re-review. Verify deletion by re-listing; report successful ID count and sum of pre-deletion size_in_bytes (not billing credits), and cache bytes separately. Retention changes apply to future uploads, not existing ones.
 
 ~~~powershell
-$repo = 'AdityaSreevatsaK/agentic-engineering-toolkit'
+$repo = 'AdityaSreevatsaK/agent-project-builder'
 gh api --paginate "repos/$repo/actions/artifacts?per_page=100" --jq '.artifacts[] | {id,name,size_in_bytes,expired,created_at,expires_at,workflow_run}'
 gh api --paginate "repos/$repo/actions/runs?per_page=100" --jq '.workflow_runs[] | {id,path,head_branch,head_sha,status,conclusion,created_at}'
 gh cache list --repo $repo --limit 10000 --json id,key,ref,sizeInBytes,lastAccessedAt

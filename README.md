@@ -4,7 +4,7 @@
 
 Generate and test Python agent projects across several frameworks, without rebuilding the same starter code each time.
 
-Previously called **Agentic Engineering Toolkit (AET)**. "AET" remains as the short code in settings, package and repository names.
+Previously called **Agentic Engineering Toolkit (AET)**, in a repository named `agentic-engineering-toolkit`. "AET" remains as the short code in settings and package names.
 
 **Testing it for the first time?** [Run the local developer trial](docs/adoption/independent-trial.md). Generate a RAG app, run its tests and check two answers using sample data.
 
@@ -32,7 +32,7 @@ Every template runs with **mock inference** without an API key. Supported option
 - Working **local-first engineering prototype**, not a production-ready agent platform.
 - Four template types, with Windows/Linux Python 3.11/3.12 automated tests.
 - [Current implementation, verification and remaining gates](docs/CURRENT_STATE.md).
-- [GitHub Actions results](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions).
+- [GitHub Actions results](https://github.com/AdityaSreevatsaK/agent-project-builder/actions).
 
 Generated APIs default to an unauthenticated local profile; an opt-in hardened profile adds tenant bearer keys, isolated RAG corpora and process-local request limits, but is not production-certified. Human time savings, independent adoption and multi-team reuse have **not** yet been verified.
 

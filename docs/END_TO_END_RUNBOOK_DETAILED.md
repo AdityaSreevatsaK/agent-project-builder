@@ -24,9 +24,9 @@ else { throw "Install Python 3.11 or 3.12 and the Windows py launcher." }
 $Workspace = Join-Path $HOME ("AET-Demo-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Path $Workspace | Out-Null
 Set-Location $Workspace
-git clone https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit.git
+git clone https://github.com/AdityaSreevatsaK/agent-project-builder.git
 if ($LASTEXITCODE -ne 0) { throw "Git clone failed." }
-Set-Location .\agentic-engineering-toolkit
+Set-Location .\agent-project-builder
 $Repo = (Get-Location).Path
 py $PythonVersion -m venv .venv
 if ($LASTEXITCODE -ne 0) { throw "Root virtualenv creation failed." }
@@ -407,7 +407,7 @@ Run generated-app tests with **each generated project's own** .venv\Scripts\pyth
 
 ### Step 10B: inspect the exact evidence for the reviewed commit
 
-Open [AET GitHub Actions](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions). Select the **ci** run for the reviewed SHA and confirm **all five** status checks:
+Open [AET GitHub Actions](https://github.com/AdityaSreevatsaK/agent-project-builder/actions). Select the **ci** run for the reviewed SHA and confirm **all five** status checks:
 
 - quality (ruff, mypy, bandit)
 - smoke (windows-2025, 3.11)

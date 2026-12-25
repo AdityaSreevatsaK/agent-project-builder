@@ -4,7 +4,7 @@
 
 ## Update: 24 and 25 December 2026
 
-Baseline for this update: master at [70cca7e](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/70cca7eb0d6f429dd8fe69a866faaa933d7aa09c). The changes below are **merged only**. No release, deployment or live-provider check was made or verified as part of this update.
+Baseline for this update: master at [7781d38](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/7781d38ff3025937aae68cb5883400c9a834a420). The changes below are **merged only**. No release, deployment or live-provider check was made or verified as part of this update.
 
 | Change | Merged as | Post-merge CI |
 | --- | --- | --- |
@@ -17,6 +17,9 @@ Baseline for this update: master at [70cca7e](https://github.com/AdityaSreevatsa
 | [#75](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/75): secret checks search all logs, and the LlamaIndex keyword logger is silenced | [dfb41a0](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/dfb41a066531058d2a4036a991e3abefe97d4af5) | [Run 51645932970](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51645932970): all five jobs passed; [secret scan](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51645932990) passed |
 | [#76](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/76): #73 and #75 recorded as merged, and the audit finding confirmed | [d74a19e](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/d74a19e2162cb6dec8af570fd2af6c787745a281) | [Run 51745650560](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51745650560): all five jobs passed; [secret scan](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51745650549) passed |
 | [#77](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/77): RAG settings and safe document ingestion in Studio and `agentkit build` | [70cca7e](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/70cca7eb0d6f429dd8fe69a866faaa933d7aa09c) | [Run 51748084017](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51748084017): all five jobs passed; [secret scan](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51748083888) passed |
+| [#78](https://github.com/AdityaSreevatsaK/agent-project-builder/pull/78): Studio RAG settings and document ingestion recorded as merged (documentation only) | [feab9f8](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/feab9f8fdfea03c9294e520717215318c5b4bd0e) | [Run 51752536679](https://github.com/AdityaSreevatsaK/agent-project-builder/actions/runs/51752536679): passed |
+| [#79](https://github.com/AdityaSreevatsaK/agent-project-builder/pull/79): product renamed to Agent Project Builder in documentation and displayed text | [1d89eae](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/1d89eae30c7245e5c1fee931a4998e76f56e79ee) | [Run 51759154210](https://github.com/AdityaSreevatsaK/agent-project-builder/actions/runs/51759154210): passed |
+| [#80](https://github.com/AdityaSreevatsaK/agent-project-builder/pull/80): release evidence consolidated and wording simplified (documentation only) | [7781d38](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/7781d38ff3025937aae68cb5883400c9a834a420) | [Run 51762053699](https://github.com/AdityaSreevatsaK/agent-project-builder/actions/runs/51762053699): all five jobs passed |
 
 **Existing generated projects do not update themselves.** For #72, adopt the current `app/foundation.py` and add the `require_security_decision` dependency to the inference handler in `app/main.py`; see [existing projects](security/hardened-profile.md#enforcement-and-existing-projects). For #71 and #75, LlamaIndex RAG projects also need the current `app/retrieval.py`.
 
@@ -29,6 +32,8 @@ Baseline for this update: master at [70cca7e](https://github.com/AdityaSreevatsa
 - **Running a project by hand:** copy `.env.example` to `.env` first. Otherwise the app uses its defaults and the sample documents.
 
 **Product renamed (25 December 2026):** Agentic Engineering Toolkit (AET) is now **Agent Project Builder**. Only the wording changed; see [ADR-0019](decisions/0019-agent-project-builder-name.md).
+
+**Repository renamed (25 December 2026):** `agentic-engineering-toolkit` is now [`agent-project-builder`](https://github.com/AdityaSreevatsaK/agent-project-builder). GitHub redirects old links and clone addresses, so earlier records here keep them. The `agentkit` command, package names and `AET_` settings are unchanged.
 
 Open at the time of writing:
 

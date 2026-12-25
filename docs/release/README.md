@@ -18,8 +18,8 @@ Use Python 3.11 or 3.12 and a permitted Python package index. No WSL, Docker,
 Ollama, paid model or cloud account is required. In your approved work directory:
 
 ~~~powershell
-git clone https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit.git
-cd agentic-engineering-toolkit
+git clone https://github.com/AdityaSreevatsaK/agent-project-builder.git
+cd agent-project-builder
 python -m venv .venv
 ~~~
 

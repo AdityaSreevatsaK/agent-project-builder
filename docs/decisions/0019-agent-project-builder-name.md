@@ -26,3 +26,10 @@ The public product name is **Agent Project Builder**, with the tagline "Create r
 
 - Existing installations, settings and generated projects need no change. READMEs in projects generated earlier keep the old name.
 - The public name and the identifiers now differ, so the README and the deep dive state the earlier name once.
+
+## Follow-up: repository renamed (25 December 2026)
+
+The decision above kept the repository name and URLs. The owner later approved renaming the repository from `agentic-engineering-toolkit` to `agent-project-builder`, so that part no longer applies. Everything else in this decision stands: "AET" remains the short code in settings and package names.
+
+- GitHub redirects old links and clone addresses, provided no new repository takes the old name. Dated records keep their original links.
+- Existing clones keep working. To use the new address, run `git remote set-url origin https://github.com/AdityaSreevatsaK/agent-project-builder.git`.
