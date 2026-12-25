@@ -1,6 +1,6 @@
 # Public repository publication notes
 
-AET was initially developed and documented as a private engineering prototype. Its repository was subsequently made public. Old milestone decisions, PR conversations and evidence referencing private access are retained as *historical statements*, not the present visibility policy.
+Agent Project Builder (AET) was initially developed and documented as a private engineering prototype. Its repository was subsequently made public. Old milestone decisions, PR conversations and evidence referencing private access are retained as *historical statements*, not the present visibility policy.
 
 ## Publication boundaries
 
@@ -12,7 +12,7 @@ AET was initially developed and documented as a private engineering prototype. I
 
 ## Current product boundary
 
-Only the **Agent Project Scaffolder** is an active AET product. The old Quality Kit, Provider Contract, pilots, benchmarking and evaluation scripts remain available for reproducibility and backwards compatibility. AEA is a separate evaluation product.
+**Agent Project Builder** is the only active product in this repository. The old Quality Kit, Provider Contract, pilots, benchmarking and evaluation scripts remain available for reproducibility and backwards compatibility. AEA is a separate evaluation product.
 
 ## Public development workflow
 

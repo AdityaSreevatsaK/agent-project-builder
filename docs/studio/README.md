@@ -1,6 +1,6 @@
-# AET Studio (local engineering preview)
+# Agent Project Builder Studio (local engineering preview)
 
-Use Python 3.11 or 3.12 on Windows/Linux. From the repository, activate an isolated AET environment and install the toolkit:
+Use Python 3.11 or 3.12 on Windows/Linux. From the repository, activate an isolated environment and install Agent Project Builder:
 
 ~~~bash
 python -m pip install .

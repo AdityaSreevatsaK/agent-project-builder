@@ -1,4 +1,4 @@
-# AET: Run it step by step (Windows)
+# Agent Project Builder: Run it step by step (Windows)
 
 ## Before you begin
 
@@ -22,7 +22,7 @@ git clone https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit.git
 cd agentic-engineering-toolkit
 ~~~
 
-You are now inside the AET folder. **You only need to do this once.**
+You are now inside the `agentic-engineering-toolkit` folder. **You only need to do this once.**
 
 ## Step 2. Try everything (recommended)
 
@@ -34,7 +34,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\demo_windows.ps1 -
 
 **What happens automatically:**
 
-1. Installs AET.
+1. Installs Agent Project Builder.
 2. Creates all **four** projects, each with its own Python environment.
 3. Runs Project Doctor, package checks and each project's tests.
 4. Starts each app on your computer, makes actual HTTP requests, checks the results and shuts it down.
@@ -46,7 +46,7 @@ After a successful run, the script **deletes the temporary demo projects** to sa
 
 ## Step 3. Try one flow instead
 
-You can run just one of these. **Paste the command for the flow you want** into PowerShell while inside the AET folder.
+You can run just one of these. **Paste the command for the flow you want** into PowerShell while inside the `agentic-engineering-toolkit` folder.
 
 ### A. LangGraph Tool Agent
 
@@ -131,7 +131,7 @@ Expected: **four PASS docker smoke** messages. This is a local development test 
 - **git is not recognised:** install Git, reopen PowerShell and repeat Step 1.
 - **py launcher / Python not found:** install Python 3.11 or 3.12 with the Windows launcher, reopen PowerShell and repeat.
 - **pip cannot download packages:** check your internet connection and whether your network permits Python package downloads.
-- **You already cloned AET:** open PowerShell, run cd to your existing AET folder, then use any Step 2, 3 or 4 command.
+- **You already cloned the repository:** open PowerShell, run cd to your existing `agentic-engineering-toolkit` folder, then use any Step 2, 3 or 4 command.
 - **A demo fails:** read the error shown in PowerShell. The output folder is printed near the start and kept after a failure; generated server error logs are inside its project folders.
 
 The PowerShell option **-ExecutionPolicy Bypass** applies only to that new PowerShell process. It does not permanently change your computer's PowerShell policy.

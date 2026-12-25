@@ -1,6 +1,6 @@
 # Security policy
 
-AET is a reference scaffolder, not a security-certified production platform. The default local profile is unauthenticated and must not be exposed to the public internet. Generated apps now include an opt-in hardened profile, but it is not a production security certification.
+Agent Project Builder (AET) is a reference scaffolder, not a security-certified production platform. The default local profile is unauthenticated and must not be exposed to the public internet. Generated apps now include an opt-in hardened profile, but it is not a production security certification.
 
 ## Reporting vulnerabilities
 

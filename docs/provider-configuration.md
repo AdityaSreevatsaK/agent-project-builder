@@ -1,6 +1,6 @@
 # Provider configuration contract
 
-AET exposes the supported, non-credential provider fields via agentkit list --json (provider_fields per template). Supply example configuration when generating a project:
+Agent Project Builder (AET) exposes the supported, non-credential provider fields via agentkit list --json (provider_fields per template). Supply example configuration when generating a project:
 
 ~~~bash
 agentkit build cloud-demo --provider openai --provider-setting AET_OPENAI_MODEL=example-model

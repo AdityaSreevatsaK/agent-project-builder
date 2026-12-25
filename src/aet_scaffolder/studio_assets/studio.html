@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AET Studio</title><link rel="stylesheet" href="/studio.css"><script defer src="/studio.js"></script></head>
-<body><header><div class="brand">AET <span>Studio</span></div><p>Local agent engineering workspace</p></header>
+<title>Agent Project Builder Studio</title><link rel="stylesheet" href="/studio.css"><script defer src="/studio.js"></script></head>
+<body><header><div class="brand">Agent Project Builder <span>Studio</span></div><p>Local agent engineering workspace</p></header>
 <main><section class="intro"><div class="eyebrow">PROJECT BUILDER / PREVIEW</div><h1>Build your next agent.</h1><p>Generate an independent Python project from a verified template. No live model calls.</p></section>
 <section class="panel"><h2>01 · Configure</h2><p id="workspace"></p>
 <form id="config"><label>Import saved configuration<input id="import" type="file" accept=".json,application/json"></label><label>Project name<input id="name" required pattern="[a-z][a-z0-9]*(-[a-z0-9]+)*" value="my-agent"></label>
@@ -25,4 +25,4 @@
 <button id="cancel" class="secondary" disabled>Cancel execution</button>
 <p class="muted">Failed or cancelled projects are retained. No existing project is overwritten. Closing the tab does not cancel execution.</p></section>
 <section class="panel"><h2>04 · Test your agent</h2><p class="muted">Start the newly verified mock project in an isolated, private local session. No live provider calls. Sessions expire after 30 minutes.</p><p id="agent-status" role="status">Stopped</p><button id="agent-start" disabled>Start mock agent</button> <button id="agent-stop" class="secondary" disabled>Stop agent</button><form id="ask-form"><label>Test question<textarea id="question" rows="3" maxlength="2000" required disabled placeholder="Ask about order ORD-1001, the sample return policy or your own documents"></textarea></label><button id="ask" type="submit" disabled>Send question</button></form><pre id="answer" role="status" hidden></pre></section>
-<p id="error" role="alert"></p></main><footer>Agentic Engineering Toolkit · Local preview · Not production-certified</footer></body></html>
+<p id="error" role="alert"></p></main><footer>Agent Project Builder · Local preview · Not production-certified</footer></body></html>

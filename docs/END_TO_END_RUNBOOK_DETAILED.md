@@ -1,6 +1,6 @@
-# AET: full end-to-end execution runbook
+# Agent Project Builder: full end-to-end execution runbook
 
-**Purpose:** Exact, self-contained steps for every important AET flow. **Primary platform:** native Windows PowerShell, Python 3.11/3.12, no WSL. **Default demos:** synthetic data and mock inference, no credentials, Ollama, cloud services or billable calls. These are local developer applications, **not** production deployments.
+**Purpose:** Exact, self-contained steps for every important Agent Project Builder (AET) flow. **Primary platform:** native Windows PowerShell, Python 3.11/3.12, no WSL. **Default demos:** synthetic data and mock inference, no credentials, Ollama, cloud services or billable calls. These are local developer applications, **not** production deployments.
 
 **Contents:** (1) one-time bootstrap; (2) automated four-project verification; (3) LangGraph Tool Agent; (4) LangGraph RAG; (5) AWS Strands; (6) LlamaIndex RAG; (7) text ingestion; (8) cloud/Ollama options; (9) Docker; (10) tests, CI and presentation; (11) troubleshooting.
 

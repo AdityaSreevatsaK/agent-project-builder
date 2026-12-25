@@ -1,14 +1,18 @@
-# AET: Agent Project Scaffolder
+# Agent Project Builder
 
-**Generate and test ready-to-run Python agent projects across several frameworks, without rebuilding the same starter code each time.**
+**Create ready-to-run AI agent projects, with tests included.**
 
-**Testing AET for the first time?** [Run the local developer trial](docs/adoption/independent-trial.md). Generate a RAG app, run its tests and check two answers using sample data.
+Generate and test Python agent projects across several frameworks, without rebuilding the same starter code each time.
+
+Previously called **Agentic Engineering Toolkit (AET)**. "AET" remains as the short code in settings, package and repository names.
+
+**Testing it for the first time?** [Run the local developer trial](docs/adoption/independent-trial.md). Generate a RAG app, run its tests and check two answers using sample data.
 
 For a guided demo of the other templates, use the [Windows walkthrough](docs/END_TO_END_RUNBOOK.md).
 
-**Graphical preview:** [AET Studio](docs/studio/README.md) launches locally using `agentkit studio --workspace .`. It can generate all registered templates, configure non-secret provider examples, set RAG top-k and add local documents, provision/test mock projects and run interactive mock-agent sessions. The existing CLI remains available.
+**Graphical preview:** [Agent Project Builder Studio](docs/studio/README.md) launches locally using `agentkit studio --workspace .`. It can generate all registered templates, configure non-secret provider examples, set RAG top-k and add local documents, provision/test mock projects and run interactive mock-agent sessions. The existing CLI remains available.
 
-## What can AET create?
+## What can it create?
 
 | Template | What it demonstrates |
 | --- | --- |
@@ -41,7 +45,7 @@ Generated APIs default to an unauthenticated local profile; an opt-in hardened p
 - [Contributor and coding-agent guidance](AGENTS.md).
 - [Independent usability trial protocol](docs/adoption/README.md).
 
-AET is distributed under the [Apache License 2.0](LICENSE). The separate Agent Engineering Accelerator (AEA) handles evaluation and regression testing; AET focuses on **project scaffolding**.
+Agent Project Builder is distributed under the [Apache License 2.0](LICENSE). The separate Agent Engineering Accelerator (AEA) handles evaluation and regression testing; Agent Project Builder focuses on **project scaffolding**.
 
 See [hardened profile guidance](docs/security/hardened-profile.md) for deployment controls and limitations.
 
