@@ -29,7 +29,7 @@ from its actual execution; this file contains no fabricated outcomes.
 | Developer-time improvement | Balanced manual-vs-AET matched baseline with explicit active/wait time | [M4 protocol](../benchmarks/study_protocol.md) | **Not measured** |
 | Multi-team adoption | Independent confirmed use by more than one authorised delivery team | Approved adopter/project evidence | **Not verified** |
 | Production suitability | Security, identity/ACL, operational controls, cloud provider validation | Client-specific architecture review and tests | **Out of scope / not verified** |
-| Governance | PR/CI ruleset active for `master` | [Owner setup steps](../governance/master-branch-protection.md) and [Issue #13](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/issues/13) | **Unprotected on 4 November 2026; an authenticated owner must run the supplied setup command or use Settings** |
+| Governance | PR/CI ruleset active for `master` | [Owner setup steps](../governance/master-branch-protection.md) and [Issue #13](https://github.com/AdityaSreevatsaK/agent-project-builder/issues/13) | **Unprotected on 4 November 2026; an authenticated owner must run the supplied setup command or use Settings** |
 
 A passing pipeline permits describing AET as a **CI-verified local-first
 scaffolder and controlled pilot candidate**. It does not satisfy the remaining

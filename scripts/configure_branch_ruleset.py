@@ -13,7 +13,7 @@ import subprocess
 import sys
 from typing import Any
 
-REPOSITORY = "AdityaSreevatsaK/agentic-engineering-toolkit"
+REPOSITORY = "AdityaSreevatsaK/agent-project-builder"
 RULESET_NAME = "Protect master: PR and five CI checks"
 CHECKS = (
     "smoke (ubuntu-24.04, 3.11)",

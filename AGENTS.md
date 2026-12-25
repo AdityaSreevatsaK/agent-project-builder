@@ -4,7 +4,7 @@
 
 ## Project identity
 
-- **Product:** Agent Project Builder, previously Agentic Engineering Toolkit (AET). It creates ready-to-run AI agent projects and is not an agent-evaluation platform. "AET" remains the short code in these documents and in settings, package and repository names.
+- **Product:** Agent Project Builder, previously Agentic Engineering Toolkit (AET). It creates ready-to-run AI agent projects and is not an agent-evaluation platform. "AET" remains the short code in these documents and in settings and package names. The repository is `agent-project-builder`, renamed from `agentic-engineering-toolkit`.
 - **CLI:** `agentkit list`, `agentkit new`, `agentkit doctor`, `agentkit build`, `agentkit studio`; tested Python 3.11/3.12 on Linux/Windows.
 - **Templates:** `tool-agent`, `langgraph-rag`, `strands-agent`, `llamaindex-rag`. Choose only supported provider combinations from `src/aet_scaffolder/registry.py`.
 - **Default:** deterministic local `mock`. Do not introduce paid inference, credentials, network requirements or real customer records into CI.

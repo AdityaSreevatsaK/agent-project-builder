@@ -7,8 +7,8 @@ Generate a LangGraph RAG app and check that it answers from a document you add. 
 In a fresh working directory, run:
 
 ```text
-git clone https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit.git
-cd agentic-engineering-toolkit
+git clone https://github.com/AdityaSreevatsaK/agent-project-builder.git
+cd agent-project-builder
 ```
 
 Create and activate a virtual environment. Choose your terminal:

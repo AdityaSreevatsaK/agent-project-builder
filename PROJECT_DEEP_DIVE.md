@@ -2,7 +2,7 @@
 
 > **Document purpose:** Deep, source-grounded technical orientation for a new engineer, reviewer or repository-aware coding agent. Read this before altering AET. It is deliberately more comprehensive than the quick-start README. The canonical behaviour remains the source code and tests. When they disagree with this document, inspect the code, document the discrepancy and fix the documentation rather than assuming the prose is executable truth.
 >
-> **Repository:** [AdityaSreevatsaK/agentic-engineering-toolkit](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit)  
+> **Repository:** [AdityaSreevatsaK/agent-project-builder](https://github.com/AdityaSreevatsaK/agent-project-builder)  
 > **Active product:** Agent Project Builder  
 > **Python:** 3.11+; required CI tests 3.11 and 3.12  
 > **Current package metadata version:** `aet-scaffolder 0.8.0`, from root `pyproject.toml`  
@@ -33,7 +33,7 @@
 
 ### 1.1 What AET is
 
-Previously called **Agentic Engineering Toolkit (AET)**. "AET" remains as the short code in settings, package and repository names. It is also used as shorthand in this document.
+Previously called **Agentic Engineering Toolkit (AET)**, in a repository named `agentic-engineering-toolkit`. "AET" remains as the short code in settings and package names. It is also used as shorthand in this document.
 
 **Agent Project Builder** is a local-first Python tool that creates complete, individually installable starter applications for agent-related use cases. A new user selects a framework-oriented template and a supported model-provider configuration, generates the project, validates its structure and syntax, installs its dependencies, runs tests and starts a local FastAPI application.
 
@@ -882,8 +882,8 @@ For reproducibility, prefer a fresh virtual environment for the scaffolder and a
 ### 11.2 Install the scaffolder
 
 ```powershell
-git clone https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit.git
-cd agentic-engineering-toolkit
+git clone https://github.com/AdityaSreevatsaK/agent-project-builder.git
+cd agent-project-builder
 python -m venv .venv
 ```
 
@@ -1080,7 +1080,7 @@ At the 12 November 2026 baseline, this repository is **public**, Apache-2.0 lice
 
 **Use a feature branch and PR for all changes.** Do not force-push or attempt direct updates to `master`. Inspect CI against the final PR head, merge only when required checks are green and verify post-merge master CI when appropriate. As this is a public repository, all commits, PR discussions and Actions artifacts must be safe for publication.
 
-The original governance/licensing issue [#13](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/issues/13) is closed after owner-created ruleset verification; do not reopen it solely because optional Code Security/Actions administrative settings may still merit review.
+The original governance/licensing issue [#13](https://github.com/AdityaSreevatsaK/agent-project-builder/issues/13) is closed after owner-created ruleset verification; do not reopen it solely because optional Code Security/Actions administrative settings may still merit review.
 
 ### 13.2 Root workflows and evidence boundaries
 
