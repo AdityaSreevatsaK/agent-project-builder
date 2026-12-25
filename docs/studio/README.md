@@ -28,8 +28,11 @@ Templates that answer from documents (langgraph-rag and llamaindex-rag) show a R
 | Files | 1 to 30, .md or .txt, valid UTF-8 |
 | Size | 200 KB per file, 2 MB per upload request |
 | Passages | Split at up to 600 characters; at most 200 passages and 1 MB in total |
+| Practical total | About 120 KB of ordinary text across all files (200 passages of 600 characters) |
 
-The browser checks file count, type, size and encoding before uploading, and Studio checks them again. If a new selection is rejected, the previous one stays in use. **Remove documents** returns to the samples. Documents cannot be changed while a job is running or an agent is active.
+The browser checks file count, type, size and encoding before uploading, and Studio checks them again. Only Studio checks the passage limits, after the upload. If a new selection is rejected, the previous one stays in use. **Remove documents** returns to the samples. Documents cannot be changed while a job is running or an agent is active.
+
+Search matches only the letters a-z and the digits 0-9, so questions in other scripts find nothing, and text written without spaces can be rejected as one overlong word.
 
 The documents are written to data/documents.jsonl in the new project, and .env.example points AET_KNOWLEDGE_PATH at that file and sets AET_TOP_K. The sample data/knowledge.jsonl stays, because the generated tests use it. The managed mock agent answers from your documents by quoting the best-matching passage; this tests retrieval, not the quality of a live model's answers.
 

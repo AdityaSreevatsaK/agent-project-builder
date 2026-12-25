@@ -17,6 +17,7 @@ from aet_scaffolder.validator import validate_project
 SECRET_NAME = "zephyr-payroll.md"
 SECRET_TEXT = "Quokka bonus is confidential"
 DOCUMENTS = [{"name": SECRET_NAME, "text": SECRET_TEXT}]
+CORPUS = ingest_documents(DOCUMENTS)
 
 
 def config(**kwargs):
@@ -32,6 +33,7 @@ def test_corpus_matches_generated_ingest_command(tmp_path):
         "a_notes.TXT": "\ufeffcaf\u00e9 \u0c95\u0ca8\u0ccd\u0ca8\u0ca1\r\n\r\ntab\tand \"quotes\" \\ \U0001f600",
         "edge.txt": "x" * 600 + " " + "y" * 599 + " z",
         "blank.md": " \n",
+        "Mixed-Case.md": "sorts first by plain name, but not by Windows path",
         "long-" + "n" * 90 + ".md": "long name",
     }
     for name, text in samples.items():
@@ -42,7 +44,9 @@ def test_corpus_matches_generated_ingest_command(tmp_path):
                    cwd=project, check=True, capture_output=True, timeout=60)
     expected = (project / "data" / "new.jsonl").read_bytes()
     uploaded = ingest_documents([{"name": name, "text": text} for name, text in samples.items()])
-    assert uploaded.payload.encode("ascii") == expected
+    # The template sorts paths, which ignores case on Windows, so only the order may differ.
+    assert sorted(uploaded.payload.encode("ascii").splitlines()) == sorted(expected.splitlines())
+    assert [file.name for file in uploaded.files] == sorted(samples)
     assert ingest_directory(source) == uploaded
     assert (uploaded.passages, uploaded.bytes) == (len(expected.splitlines()), len(expected))
 
@@ -81,18 +85,20 @@ def test_directory_refuses_symlinks(tmp_path):
             ingest_directory(path)
 
 
-@pytest.mark.parametrize("change", [
-    {"rag_settings": value} for value in
-    (None, {}, {"top_k": True}, {"top_k": "2"}, {"top_k": 0}, {"top_k": 6}, {"top_k": 2, "x": 1})
-] + [
-    {"documents": None}, {"documents": "0" * 64},
-    {"template": "tool-agent", "rag_settings": {"top_k": 2}},
-    {"template": "tool-agent", "documents": ingest_documents(DOCUMENTS).sha256},
-    {},  # A corpus that the configuration does not name.
+@pytest.mark.parametrize(("change", "corpus", "message"), [
+    *(({"rag_settings": value}, None, "must contain only top_k")
+      for value in (None, {}, {"top_k": 2, "x": 1})),
+    *(({"rag_settings": {"top_k": value}}, None, "must be an integer from 1 to 5")
+      for value in (True, "2", 0, 6)),
+    ({"template": "tool-agent", "rag_settings": {"top_k": 2}}, None, "require a RAG template"),
+    ({"template": "tool-agent", "documents": CORPUS.sha256}, CORPUS, "require a RAG template"),
+    ({"documents": None}, CORPUS, "do not match"),
+    ({"documents": "0" * 64}, CORPUS, "do not match"),
+    ({}, CORPUS, "do not match"),  # A corpus that the configuration does not name.
 ])
-def test_plan_rejects_invalid_rag_inputs(tmp_path, change):
-    with pytest.raises(ValueError):
-        make_plan(Workspace(tmp_path), config(**change), corpus=ingest_documents(DOCUMENTS))
+def test_plan_rejects_invalid_rag_inputs(tmp_path, change, corpus, message):
+    with pytest.raises(ValueError, match=message):
+        make_plan(Workspace(tmp_path), config(**change), corpus=corpus)
 
 
 @pytest.mark.parametrize("template", ["langgraph-rag", "llamaindex-rag"])

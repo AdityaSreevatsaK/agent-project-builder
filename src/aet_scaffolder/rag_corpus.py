@@ -1,7 +1,9 @@
 """RAG settings and bounded, in-memory document ingestion for generated projects.
 
-Produces the JSONL corpus that the generated ``app/ingest.py`` would produce, so
-keep the limits, chunking and identifiers in step with that template file.
+Produces the same passages as the generated ``app/ingest.py``, so keep the limits,
+chunking and identifiers in step with that template file. Only the order can differ:
+this module sorts by plain file name on every platform, while the template sorts
+paths, which ignores case on Windows.
 Documents are private: errors here never contain document text, names or paths.
 """
 from __future__ import annotations
@@ -68,7 +70,8 @@ def rag_options(kind: str) -> dict | None:
     return {
         "top_k": {"min": MIN_TOP_K, "max": MAX_TOP_K, "default": DEFAULT_TOP_K},
         "documents": {"max_files": MAX_FILES, "max_file_bytes": MAX_FILE_BYTES,
-                      "max_request_bytes": MAX_REQUEST_BYTES, "extensions": list(EXTENSIONS)},
+                      "max_request_bytes": MAX_REQUEST_BYTES, "max_passages": MAX_PASSAGES,
+                      "passage_characters": CHUNK_LIMIT, "extensions": list(EXTENSIONS)},
     }
 
 

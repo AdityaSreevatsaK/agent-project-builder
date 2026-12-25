@@ -122,6 +122,7 @@ def main() -> None:
                     page.locator("#name").fill("browser-rag")
                     page.locator("#top-k").fill("3")
                     expect(page.locator("#documents-status")).to_contain_text("bundled sample")
+                    expect(page.locator("#documents-help")).to_contain_text("about 120 KB of ordinary text")
                     expect(page.locator("#documents")).to_be_enabled()
                     page.locator("#documents").set_input_files(RAG_DOCUMENTS)
                     expect(page.locator("#documents-status")).to_contain_text("lantern-archive.md")

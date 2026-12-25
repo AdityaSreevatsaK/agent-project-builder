@@ -58,7 +58,7 @@ function renderRag() {
   topK.min = min; topK.max = max;
   if (!Number.isInteger(topK.valueAsNumber) || topK.valueAsNumber < min || topK.valueAsNumber > max) topK.value = initial;
   $("documents").accept = limits.extensions.join(",");
-  $("documents-help").textContent = "Up to " + limits.max_files + " UTF-8 files (" + limits.extensions.join(", ") + "), " + formatBytes(limits.max_file_bytes) + " each. They are copied into the generated project; do not add secrets or confidential text.";
+  $("documents-help").textContent = "Up to " + limits.max_files + " UTF-8 files (" + limits.extensions.join(", ") + "), " + formatBytes(limits.max_file_bytes) + " each. Together they can hold about " + formatBytes(limits.max_passages * limits.passage_characters) + " of ordinary text: at most " + limits.max_passages + " passages of up to " + limits.passage_characters + " characters. Search matches only a-z and 0-9, so questions in other scripts find nothing, and long text without spaces can be rejected. The files are copied into the generated project; do not add secrets or confidential text.";
   renderDocuments();
 }
 function formatBytes(bytes) { return bytes < 1000 ? bytes + " B" : Math.round(bytes / 100) / 10 + " KB"; }
