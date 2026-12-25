@@ -19,6 +19,7 @@ from .interpreters import InterpreterCatalogue
 from .registry import get_template
 from .provider_settings import validate_settings
 from .processes import StageCancelled, run_owned
+from .rag_corpus import DEFAULT_TOP_K, RagCorpus, rag_environment, validate_rag_settings
 from .validator import validate_project
 
 STAGES = ("generate", "doctor", "environment", "install", "pip-check", "tests", "http-smoke")
@@ -49,9 +50,23 @@ class Workspace:
         return path
 
 
-def make_plan(workspace: Workspace, config: dict) -> dict:
+def _plan_rag(kind: str, config: dict, corpus: RagCorpus | None) -> dict | None:
+    """Validate the RAG inputs. The digest binds an approval to one exact corpus."""
+    if kind != "rag":
+        if "rag_settings" in config or "documents" in config or corpus is not None:
+            raise ValueError("RAG settings and documents require a RAG template")
+        return None
+    top_k = validate_rag_settings(config["rag_settings"]) if "rag_settings" in config else DEFAULT_TOP_K
+    if "documents" in config or corpus is not None:
+        if corpus is None or config.get("documents") != corpus.sha256:
+            raise ValueError("Documents do not match the prepared corpus; prepare them again")
+    return {"top_k": top_k, "corpus": corpus.summary() if corpus is not None else None}
+
+
+def make_plan(workspace: Workspace, config: dict, *, corpus: RagCorpus | None = None) -> dict:
     required = {"name", "template", "provider", "provision"}
-    if not isinstance(config, dict) or not required <= set(config) or set(config) - required - {"interpreter_id", "model", "provider_settings"}:
+    if not isinstance(config, dict) or not required <= set(config) or set(config) - required - {
+            "interpreter_id", "model", "provider_settings", "rag_settings", "documents"}:
         raise ValueError("Expected name, template, provider and provision")
     name, template, provider, provision = (config[k] for k in ("name", "template", "provider", "provision"))
     if not all(isinstance(x, str) for x in (name, template, provider)) or type(provision) is not bool:
@@ -65,6 +80,7 @@ def make_plan(workspace: Workspace, config: dict) -> dict:
     spec = get_template(template)
     if provider not in spec.providers:
         raise ValueError("Provider is unsupported by this template")
+    rag = _plan_rag(spec.kind, config, corpus)
     if platform.system() not in {"Linux", "Windows"} or sys.version_info[:2] not in {(3, 11), (3, 12)}:
         raise ValueError("Studio currently requires Windows/Linux and Python 3.11 or 3.12")
     if provision and provider != "mock":
@@ -75,6 +91,7 @@ def make_plan(workspace: Workspace, config: dict) -> dict:
     return {
         "schema_version": 1, "config": dict(config), "destination": str(target),
         "provider_example_settings": settings,
+        "rag": rag,
         "interpreter": selected["path"], "python": selected["version"],
         "interpreter_id": selected["id"],
         "security": "local", "stages": list(STAGES if provision else STAGES[:2]),
@@ -98,12 +115,17 @@ def _child_environment() -> dict[str, str]:
     return result
 
 
+def _custom_rag_environment(config: dict) -> dict[str, str]:
+    """Variables for a planned project's own RAG values; empty when it has none."""
+    return rag_environment(config.get("rag_settings"), "documents" in config)
+
+
 def _run(args: list[str], project: Path, stage: str, timeout: int,
-         cancelled: Callable[[], bool]) -> None:
+         cancelled: Callable[[], bool], *, extra_env: dict[str, str] | None = None) -> None:
     # No arbitrary browser-supplied commands or inherited cloud credentials.
     # Suppress raw child output: it can contain sensitive local information.
     try:
-        result = run_owned(args, cwd=project, env=_child_environment(),
+        result = run_owned(args, cwd=project, env={**_child_environment(), **(extra_env or {})},
                            timeout=timeout, cancelled=cancelled)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"{stage} timed out; inspect the project locally") from exc
@@ -147,7 +169,10 @@ try:
     with opener.open(request, timeout=10) as response:
         assert response.status == 200
         data = json.load(response)
-    if rag:
+    if len(sys.argv) > 2:
+        # The user's own documents need not answer the sample question.
+        assert len(data["source_ids"]) <= int(sys.argv[2])
+    elif rag:
         assert "returns" in data["source_ids"] and "30 days" in data["answer"]
     else:
         assert data["tool_used"] and "shipped" in data["answer"].lower()
@@ -161,9 +186,10 @@ finally:
 
 
 def execute(workspace: Workspace, plan: dict, emit: Callable[[dict], None],
-            cancelled: Callable[[], bool] = lambda: False) -> str:
+            cancelled: Callable[[], bool] = lambda: False, *,
+            corpus: RagCorpus | None = None) -> str:
     """Execute a fresh approved plan; cancellation stops owned subprocesses and checks stage boundaries."""
-    if make_plan(workspace, plan["config"]) != plan:
+    if make_plan(workspace, plan["config"], corpus=corpus) != plan:
         raise ValueError("Plan changed; review again")
     config = plan["config"]
     project = Path(plan["destination"])
@@ -183,7 +209,8 @@ def execute(workspace: Workspace, plan: dict, emit: Callable[[dict], None],
             if stage == "generate":
                 generate(config["name"], output_dir=workspace.root, template=config["template"],
                          provider=config["provider"], model=config.get("model"),
-                         provider_settings=config.get("provider_settings"))
+                         provider_settings=config.get("provider_settings"),
+                         rag_settings=config.get("rag_settings"), corpus=corpus)
                 stat = project.stat()
                 identity = (stat.st_dev, stat.st_ino)
             elif stage == "doctor":
@@ -200,7 +227,11 @@ def execute(workspace: Workspace, plan: dict, emit: Callable[[dict], None],
             elif stage == "tests":
                 _run([str(interpreter), "-m", "pytest", "-q"], project, stage, 420, cancelled)
             elif stage == "http-smoke":
-                _run([str(interpreter), "-c", _HTTP_PROBE, config["template"]], project, stage, 60, cancelled)
+                probe = [str(interpreter), "-c", _HTTP_PROBE, config["template"]]
+                _run(probe, project, stage, 60, cancelled)
+                custom = _custom_rag_environment(config)
+                if custom:
+                    _run([*probe, str(plan["rag"]["top_k"])], project, stage, 60, cancelled, extra_env=custom)
             else:
                 raise ValueError("Unknown execution stage")
         except StageCancelled:

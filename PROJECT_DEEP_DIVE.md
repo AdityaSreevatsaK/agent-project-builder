@@ -75,7 +75,9 @@ An AET-generated project is meant to be independently usable after generation. I
 
 Start with the dated [current-state checkpoint](docs/CURRENT_STATE.md) and [Studio operator guide](docs/studio/README.md). The CLI and loopback browser interface share the planner/executor in lifecycle.py. Registry-driven template/provider capabilities and allowlisted provider_settings.py produce a reviewed generation plan, including optional non-secret .env.example settings. The default preview has no generation side effects; Studio requires explicit approval. Mock provisioning creates an isolated .venv, installs development requirements from PyPI, runs pip check, pytest and HTTP smoke. Other providers remain generation-only.
 
-Studio uses a standard-library HTTP server and packaged vanilla JavaScript/CSS/HTML; no frontend build or additional web framework. interpreters.py selects trusted Python 3.11/3.12 executables; job_store.py journals the last job and locks the workspace; processes.py owns cancellable children; managed_agent.py launches the newest successfully provisioned mock project for authenticated, bounded interactive queries. No automatic execution authority is restored from a journal. The existing new and Doctor contracts and independent generated applications remain intact. See the operator guide for constraints and recovery.
+Studio uses a standard-library HTTP server and packaged vanilla JavaScript/CSS/HTML; no frontend build or additional web framework. interpreters.py selects trusted Python 3.11/3.12 executables; job_store.py journals the last job and locks the workspace; processes.py owns cancellable children; managed_agent.py launches the newest successfully provisioned mock project for authenticated, bounded interactive queries. No automatic execution authority is restored from a journal.
+
+For RAG templates, Studio and `agentkit build` also accept a top-k value and optional local documents. Studio holds one uploaded corpus in memory. The plan refers to it by SHA-256 hash and shows counts and sizes only, so document text and names stay out of the plan, journal and exported configuration. See [section 8.6](#86-studio-documents-and-top-k). The existing new and Doctor contracts and independent generated applications remain intact. See the operator guide for constraints and recovery.
 
 ## 2. Architecture and lifecycle
 
@@ -216,6 +218,7 @@ Installed commands:
 | `agentkit list` | List template names and global provider vocabulary |
 | `agentkit list --json` | Registered template, framework, provider and example-setting capabilities |
 | `agentkit build NAME` | Preview the shared lifecycle; --execute approves it; --provision is mock-only |
+| `agentkit build NAME --template langgraph-rag --top-k N --documents DIR` | Set RAG retrieval depth and add a directory of local documents; RAG templates only |
 | `agentkit studio --workspace .` | Authenticated local browser builder and mock-agent test panel |
 | `agentkit new NAME` | Generate default `tool-agent` using `mock` |
 | `agentkit new NAME --template langgraph-rag --provider mock` | Choose framework-oriented starter and provider |
@@ -230,7 +233,7 @@ Installed commands:
 
 ### 4.2 Generation algorithm and invariants
 
-In `generator.generate(name, *, output_dir, template, provider, model, provider_settings)`:
+In `generator.generate(name, *, output_dir, template, provider, model, provider_settings, rag_settings, corpus)`:
 
 1. Validate `name` using the lowercase kebab-case expression `^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`. No slash, whitespace, path traversal or arbitrary filename character is permitted. Reserved Windows device names are rejected on every platform.
 2. Resolve the requested `TemplateSpec` using `registry.get_template`. Unknown names are rejected.
@@ -242,6 +245,8 @@ In `generator.generate(name, *, output_dir, template, provider, model, provider_
 8. Convert template file/directory names prefixed `_dot_` to hidden output names: e.g. `_dot_env.example` → `.env.example`, `_dot_gitignore` → `.gitignore`, `_dot_github` → `.github`.
 9. Write `.aet-template.json` with `{"schema_version": 1, "template": "<registered-template>"}`.
 10. Publish the staged project atomically without replacing an existing target. On Linux, use `renameat2(RENAME_NOREPLACE)`; on Windows, use non-replacing `os.rename` semantics. An unsupported libc/filesystem/platform fails closed rather than risking a replacement; temporary staging files are cleaned up on exit.
+
+`rag_settings` and `corpus` are optional and accepted for RAG templates only; other templates raise `GenerationError`. They are applied in staging, before publication: see [section 8.6](#86-studio-documents-and-top-k).
 
 **Interpretation:** Stage-and-publish prevents readers seeing a partially generated final project on supported local filesystems, even if another process claims an empty destination at the last moment. Linux must expose a working `renameat2` and support `RENAME_NOREPLACE`; Windows uses its native no-replace rename. Other platforms fail closed until their atomic semantics are explicitly implemented and tested. This does not certify distributed/network filesystem atomicity or protect against hostile modifications to parent directories. `_copy_template` assumes trusted bundled UTF-8 text templates, not arbitrary third-party downloads. See [the 14 November publication-race audit](docs/testing/atomic-publication-docker-2026-11-14.md).
 
@@ -679,6 +684,18 @@ Supported ingestion rules:
 - Destination must **not** already exist; ingestion refuses overwrites.
 
 To apply a newly created corpus, set `AET_KNOWLEDGE_PATH` to that file, keeping it under your approved project data governance. Do not import customer secrets or confidential documents into public examples or logs.
+
+### 8.6 Studio documents and top-k
+
+Studio and `agentkit build` can set `AET_TOP_K` (1 to 5) and add local documents when they generate **either** RAG template, with any provider. This happens at generation time and is separate from the generated `app.ingest` command.
+
+- The limits match section 8.5: 1 to 30 UTF-8 `.md` or `.txt` files of up to 200,000 bytes each, 600-character passages, and at most 200 passages and 1 MB in total. Studio also limits an upload request to 2,000,000 bytes.
+- Passages are written to `data/documents.jsonl`, and the generated `.env.example` points `AET_KNOWLEDGE_PATH` at that file. The sample `data/knowledge.jsonl` stays unchanged because the generated tests use it.
+- The Studio managed mock agent answers from the uploaded documents. This shows that retrieval works; it is not evidence of live-model answer quality.
+- The browser checks files before uploading, but the server's checks are the trust boundary. Uploading or removing documents invalidates a reviewed plan.
+- Studio holds the documents in memory until they are removed or replaced, or Studio closes. The authenticated `GET /api/documents` returns their names, sizes, passage count and hash, so a reloaded page can show and remove them. It never returns their text.
+- The document text stays in the project folder. The generated `.gitignore` and `.dockerignore` exclude `data/documents.jsonl`, so by default it is neither committed nor copied into a Docker image.
+- Studio passes the settings to its own checks and managed agent. Anyone running the project by hand must copy `.env.example` to `.env` first.
 
 ---
 

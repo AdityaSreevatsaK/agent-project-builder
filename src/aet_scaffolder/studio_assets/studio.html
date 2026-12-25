@@ -10,6 +10,11 @@
 <p id="description" class="muted"></p><label>Provider<select id="provider"></select></label>
 <label id="model-label" hidden>Ollama model (optional)<input id="model" maxlength="128" placeholder="llama3.2:1b"></label>
 <div id="cloud-settings" hidden><p class="muted">Optional example settings only. Never enter API keys, tokens or other secrets. Configure credentials outside Studio. No live model requests.</p><div id="provider-fields"></div></div>
+<div id="rag-settings" role="group" aria-labelledby="rag-title" hidden><h3 id="rag-title">Retrieval (RAG)</h3>
+<label>Passages retrieved per question (top-k)<input id="top-k" type="number" step="1" required disabled></label>
+<label>Your documents (optional)<input id="documents" type="file" multiple autocomplete="off" aria-describedby="documents-help documents-status"></label>
+<p id="documents-help" class="muted"></p><p id="documents-status" role="status"></p>
+<button type="button" id="documents-remove" class="secondary" disabled>Remove documents</button></div>
 <label>Python interpreter<select id="interpreter"></select></label><p id="python-note" class="muted"></p>
 <label class="check"><input type="checkbox" id="provision" checked> Create isolated environment, install from PyPI, run tests and temporary localhost HTTP smoke</label>
 <p class="muted">Provisioning is mock-only. Other providers generate source and example configuration without installation or inference.</p>
@@ -19,5 +24,5 @@
 <section class="panel"><h2>03 · Execution</h2><p id="status" role="status">No job started.</p><ol id="events"></ol>
 <button id="cancel" class="secondary" disabled>Cancel execution</button>
 <p class="muted">Failed or cancelled projects are retained. No existing project is overwritten. Closing the tab does not cancel execution.</p></section>
-<section class="panel"><h2>04 · Test your agent</h2><p class="muted">Start the newly verified mock project in an isolated, private local session. No live provider calls. Sessions expire after 30 minutes.</p><p id="agent-status" role="status">Stopped</p><button id="agent-start" disabled>Start mock agent</button> <button id="agent-stop" class="secondary" disabled>Stop agent</button><form id="ask-form"><label>Test question<textarea id="question" rows="3" maxlength="2000" required disabled placeholder="Ask about order ORD-1001 or the sample return policy"></textarea></label><button id="ask" type="submit" disabled>Send question</button></form><pre id="answer" role="status" hidden></pre></section>
+<section class="panel"><h2>04 · Test your agent</h2><p class="muted">Start the newly verified mock project in an isolated, private local session. No live provider calls. Sessions expire after 30 minutes.</p><p id="agent-status" role="status">Stopped</p><button id="agent-start" disabled>Start mock agent</button> <button id="agent-stop" class="secondary" disabled>Stop agent</button><form id="ask-form"><label>Test question<textarea id="question" rows="3" maxlength="2000" required disabled placeholder="Ask about order ORD-1001, the sample return policy or your own documents"></textarea></label><button id="ask" type="submit" disabled>Send question</button></form><pre id="answer" role="status" hidden></pre></section>
 <p id="error" role="alert"></p></main><footer>Agentic Engineering Toolkit · Local preview · Not production-certified</footer></body></html>
