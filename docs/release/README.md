@@ -2,14 +2,14 @@
 
 **Complete hands-on instructions:** [End-to-end AET runbook](../END_TO_END_RUNBOOK.md). It includes executable Windows steps for every supported mock template, a four-project automated acceptance command, localhost HTTP and corpus-change demonstrations, and optional provider and Docker flows. The original M19 trial instructions below remain separate; following the runbook yourself is **author-operated**, not an independent adopter trial.
 
-**Latest decision-oriented assessment (15 November 2026):** [AET engineering leadership readiness](leadership-readiness-2026-11-15.md), with final post-merge CI, separate supply-chain checks, candid KRA gates and a solo-executable next-step plan. The M19 material below remains the original release-kit guidance.
+**Latest decision-oriented assessment (15 November 2026):** [AET engineering leadership readiness](leadership-readiness-2026-11-15.md), with final post-merge CI, separate supply-chain checks, open outcome gates and a solo-executable next-step plan. The M19 material below remains the original release-kit guidance.
 
 **Status:** The automated release-smoke is testable, but the toolkit remains a
 prototype, not production-approved. No independent developer trial, team reuse
 or human setup-time reduction has been verified.
 
 This kit is deliberately small: four template walkthroughs, a reproducible
-offline ASGI acceptance script, one reviewer trial, and a leadership-ready
+offline ASGI acceptance script, one reviewer trial, and an
 evidence summary. It does not create another framework or an evaluation engine.
 
 ## Start on a clean Windows PowerShell or Linux terminal
@@ -88,7 +88,7 @@ outcome, active work versus waiting, manual fixes, interventions and incomplete
 attempts. Keep any participant information outside this public repo. The
 primary RAG corpus-mutation task remains aligned with the existing M15 protocol.
 
-## For a technical lead or promotion reviewer
+## For a technical lead or architecture reviewer
 
 See [leadership review](leadership-review.md) for the architecture, frameworks,
 provider choices, evidence matrix and risks. Evidence and next-step decisions
@@ -96,7 +96,7 @@ are summarised in [release gate](release-gate.md). Obtain organisational/IP
 authorisation before pilot use. A prototype's passing CI is not permission to
 send sensitive data to a third-party provider.
 
-**Promotion-friendly statement:** Built four runnable Python application
+**Summary supported by evidence:** AET provides four runnable Python application
 starter templates spanning LangGraph, Strands and LlamaIndex, with multiple
 optional provider integrations, offline tests, Project Doctor, a synthetic
 HTTP/corpus-change smoke suite and four-platform CI. Independent adoption and

@@ -51,4 +51,4 @@ The M15 pilot kit is [documented](adoption/README.md) and can be exercised entir
 
 ## Evidence for reuse
 
-Passing tests establishes implementation integrity, not team adoption or saved engineering time. Future promotion evidence should distinguish verified code delivery, independent reproductions, authorised adoption and measured gains. Track each separately and do not infer later categories from earlier ones.
+Passing tests establishes implementation integrity, not team adoption or saved engineering time. Future evidence should distinguish verified code delivery, independent reproductions, authorised adoption and measured gains. Track each separately and do not infer later categories from earlier ones.

@@ -95,8 +95,8 @@ For exact copy-and-paste PowerShell commands, see the [full AET end-to-end runbo
 
 **Ask:** Review the architecture and decide whether it is acceptable as a *controlled, synthetic-only reusable starter candidate* and what conditions an approved pilot would require. This is **not** a request to accept unmeasured time savings or to certify the generated services for production.
 
-## Safe statement for an evidence-based review
+## Summary supported by evidence
 
-> Designed and implemented a local-first, cross-framework agent project scaffolder with four independently installable Python templates across LangGraph, Strands and LlamaIndex. Introduced template-aware Project Doctor, controlled provider configuration, atomic project publication, local API foundations, generated tests and Docker development examples. Verified the current release candidate through Windows/Linux Python 3.11/3.12 CI, comprehensive mock-mode combinations, adversarial and corpus-race testing, and a dated dependency audit. Prepared a reproducible independent adoption and matched-productivity study protocol; actual human productivity improvement and multi-team reuse remain to be validated.
+> AET is a local-first, cross-framework agent project scaffolder with four independently installable Python templates across LangGraph, Strands and LlamaIndex. It provides a template-aware Project Doctor, controlled provider configuration, atomic project publication, local API foundations, generated tests and Docker development examples. The release candidate was verified through Windows/Linux Python 3.11/3.12 CI, comprehensive mock-mode combinations, adversarial and corpus-race testing, and a dated dependency audit. A reproducible independent adoption and matched-productivity study protocol is available; actual human productivity improvement and multi-team reuse remain to be validated.
 
 **Decision record:** No stakeholder approval, independent human trial, production certification, measured labour saving or cross-team adoption is asserted here. Update the register only from new verifiable evidence.

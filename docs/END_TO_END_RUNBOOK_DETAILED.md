@@ -417,9 +417,9 @@ Open [AET GitHub Actions](https://github.com/AdityaSreevatsaK/agentic-engineerin
 
 Inspect the run's **isolated-install** artifacts (four independent apps per runner), **comprehensive-matrix** artifacts (all 23 supported pairings per runner), **deep-event** artifacts (716 synthetic scenarios per runner), Ubuntu's four Docker checks, and Windows 3.12's 16-trial RAG corpus-race stress. Artifacts expire: never describe historical outcomes as a newly completed run.
 
-The [leadership-readiness report](release/leadership-readiness-2026-11-15.md) supplies the evidence links, risks, architecture-review argument and remaining KRA gates. The [independent fresh-user checklist](release/fresh-user-walkthrough.md) and [matched productivity study](benchmarks/study_protocol.md) are not completed human trials.
+The [leadership-readiness report](release/leadership-readiness-2026-11-15.md) supplies the evidence links, risks, architecture-review argument and remaining outcome gates. The [independent fresh-user checklist](release/fresh-user-walkthrough.md) and [matched productivity study](benchmarks/study_protocol.md) are not completed human trials.
 
-### Step 10C: a precise technical leadership demo
+### Step 10C: a precise technical demo
 
 1. Show **agentkit list** and **agentkit doctor** from section 1.
 2. Run section 3: tool routing and synthetic order response.

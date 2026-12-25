@@ -52,9 +52,9 @@ A *successful comparable pair* needs both trials to be completed with passing te
 
 Do not commit real pilot CSV files or reports to this personal repository. The GitHub CI only exercises entirely synthetic fixtures and the **empty template**.
 
-## Phase 3 — KRA evidence package
+## Phase 3 — Evidence summary
 
-Use [KRA evidence register](kra_evidence_register.md) to separate: (a) independently verified software results, (b) proposed architecture, (c) uncompleted real-world validation, and (d) future evidence. Update with approved pilot findings only after they exist. Always mention samples, completion rates, study limitations, and who conducted the review.
+Use the [evidence register](../adoption/evidence-register.md) to separate: (a) independently verified software results, (b) proposed architecture, (c) uncompleted real-world validation, and (d) future evidence. Update with approved pilot findings only after they exist. Always mention samples, completion rates, study limitations, and who conducted the review.
 
 ## Suggested go/no-go gates
 

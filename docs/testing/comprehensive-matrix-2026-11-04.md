@@ -106,4 +106,4 @@ Run in a disposable checkout/directory to avoid retaining generated projects. Us
 
 **PASS: Comprehensive offline scaffold correctness and synthetic runtime checks for all declared template/provider combinations on Windows and Linux, Python 3.11 and 3.12.**
 
-This is credible **controlled-pilot and leadership-demo** evidence. Describe cloud integrations as **provider adapters with offline SDK-double validation, pending approved live verification**, not as fully verified production connections.
+This is credible **controlled-pilot and technical-demo** evidence. Describe cloud integrations as **provider adapters with offline SDK-double validation, pending approved live verification**, not as fully verified production connections.

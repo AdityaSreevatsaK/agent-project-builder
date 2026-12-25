@@ -36,7 +36,7 @@ Stop the timer only when the project installs (with pre-approved dependencies), 
 - Include sample count, median, range, environment, and time spent on one-time installation separately.
 - Relative reduction for matched comparable medians: `(manual_median - AET_median) / manual_median * 100%` when manual median is positive.
 - Report both absolute minutes and percentage; never use CI milliseconds as a surrogate for human minutes.
-- Don't invent observations, participant counts, cross-team adoption, or promotion impact.
+- Don't invent observations, participant counts, cross-team adoption, or impact.
 
 ## Data handling
 
