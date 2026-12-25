@@ -1,10 +1,10 @@
-# AET: architecture and reusable-asset leadership review (M19)
+# AET architecture review (M19)
 
-> Historical M19 architecture summary. For the verified 15 November 2026 evidence, KRA gaps and current presentation decision, use the [leadership-readiness assessment](leadership-readiness-2026-11-15.md). The material below captures the original controlled-pilot proposal.
+> Historical M19 architecture summary. For the verified 15 November 2026 results, risks and limitations, see the [release evidence](release-evidence-2026-11-15.md).
 
-**Decision requested:** Approve AET as a candidate for a *controlled, synthetic
-data pilot* and identify one authorised delivery-team contact. This is not
-a request for public production deployment or a claim of proven ROI.
+**Scope:** AET as a candidate for a *controlled, synthetic-data pilot*. This
+review does not cover public production deployment and makes no claim of
+proven ROI.
 
 ## Engineering problem and design decision
 
@@ -54,19 +54,21 @@ is deterministic, not autonomous planning.
 - Retrieval is lexical (BM25 / keyword); semantic retrieval, document ACLs,
   tenancy and persistence are not part of this reference.
 - Existing templates are deliberately simple, with bounded synthetic data.
-- Public repository use by an employer/client requires explicit IP, licence
+- Organisational use of this public repository requires explicit IP, licence
   and security approval; no client data should be uploaded or committed.
 
-## Proposed low-friction next decision
+## Follow-up work proposed at M19
 
-1. Review the architecture and acceptance checklist with one authorised
-   engineering architect/lead. Record **actual** approval or changes needed.
-2. Give an unfamiliar consenting engineer the fresh-user walkthrough,
-   collect private observations and fix measured friction.
-3. If needed, run the separate counterbalanced manual-vs-AET study for
-   defensible time claims, then request multi-team pilot adoption.
-4. Keep AET feature-frozen except defects or observed adopter needs.
+1. Review the architecture and acceptance checklist with an authorised
+   engineering reviewer, and record the **actual** outcome or changes needed.
+2. Run the fresh-user walkthrough with an unfamiliar, consenting engineer,
+   and fix measured friction.
+3. Run the separate counterbalanced manual-vs-AET study before making any
+   time claims.
+4. Keep AET feature-frozen except for defects or observed adopter needs.
 
-**Presentation summary:** Cross-framework and cross-provider scaffolding
-with a unified developer-facing contract; reproducible offline prototypes
-and CI evidence; security and measured adoption remain explicit gates.
+## Summary
+
+AET provides cross-framework and cross-provider scaffolding with a unified
+developer-facing contract, reproducible offline prototypes and CI evidence.
+Security and measured adoption remain open.

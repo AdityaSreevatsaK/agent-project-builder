@@ -2,7 +2,7 @@
 
 **Purpose:** Exact, self-contained steps for every important Agent Project Builder (AET) flow. **Primary platform:** native Windows PowerShell, Python 3.11/3.12, no WSL. **Default demos:** synthetic data and mock inference, no credentials, Ollama, cloud services or billable calls. These are local developer applications, **not** production deployments.
 
-**Contents:** (1) one-time bootstrap; (2) automated four-project verification; (3) LangGraph Tool Agent; (4) LangGraph RAG; (5) AWS Strands; (6) LlamaIndex RAG; (7) text ingestion; (8) cloud/Ollama options; (9) Docker; (10) tests, CI and presentation; (11) troubleshooting.
+**Contents:** (1) one-time bootstrap; (2) automated four-project verification; (3) LangGraph Tool Agent; (4) LangGraph RAG; (5) AWS Strands; (6) LlamaIndex RAG; (7) text ingestion; (8) cloud/Ollama options; (9) Docker; (10) tests, CI and evidence; (11) troubleshooting.
 
 **How to follow:** Copy the complete PowerShell blocks in order **in one PowerShell session**. Section 1 defines two helpers that remove repeated setup and server-management steps. Each app is independently installed, tested, started on loopback, queried over actual HTTP and stopped. Do not skip section 1 before using sections 3–7.
 
@@ -392,7 +392,7 @@ foreach ($Item in $DockerApps) {
 
 **Expected:** Four Docker PASS lines, four loopback-only real HTTP probes, and no running containers left behind. These are **development-only**, unauthenticated images.
 
-## 10. Flow I: local root tests, GitHub CI and presentation evidence
+## 10. Flow I: local root tests, GitHub CI and release evidence
 
 ### Step 10A: root tests (different from generated-project tests)
 
@@ -417,15 +417,15 @@ Open [AET GitHub Actions](https://github.com/AdityaSreevatsaK/agentic-engineerin
 
 Inspect the run's **isolated-install** artifacts (four independent apps per runner), **comprehensive-matrix** artifacts (all 23 supported pairings per runner), **deep-event** artifacts (716 synthetic scenarios per runner), Ubuntu's four Docker checks, and Windows 3.12's 16-trial RAG corpus-race stress. Artifacts expire: never describe historical outcomes as a newly completed run.
 
-The [leadership-readiness report](release/leadership-readiness-2026-11-15.md) supplies the evidence links, risks, architecture-review argument and remaining KRA gates. The [independent fresh-user checklist](release/fresh-user-walkthrough.md) and [matched productivity study](benchmarks/study_protocol.md) are not completed human trials.
+The [15 November 2026 release evidence](release/release-evidence-2026-11-15.md) supplies the evidence links, risks, limitations and outcomes not yet established. The [independent fresh-user checklist](release/fresh-user-walkthrough.md) and [matched productivity study](benchmarks/study_protocol.md) are not completed human trials.
 
-### Step 10C: a precise technical leadership demo
+### Step 10C: a precise technical demo
 
 1. Show **agentkit list** and **agentkit doctor** from section 1.
 2. Run section 3: tool routing and synthetic order response.
 3. Run sections 4 and 6: two different RAG frameworks that update evidence without server restart.
 4. Run section 5: real Strands SDK loop with mock model.
-5. Show the latest green run and [leadership-readiness report](release/leadership-readiness-2026-11-15.md). State that human setup-time improvement, formal stakeholder approval, and multiple-team adoption remain **unverified**.
+5. Show the latest green run and [release evidence](release/release-evidence-2026-11-15.md). Human setup-time improvement, formal approval for reuse and adoption by other teams remain **unverified**.
 
 ## 11. Exact recovery and limitations
 

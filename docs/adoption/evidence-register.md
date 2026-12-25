@@ -1,6 +1,6 @@
 # M15 evidence register: do not conflate categories
 
-> This is a 4 November 2026 historical snapshot. Refer to [15 November leadership readiness](../release/leadership-readiness-2026-11-15.md) for newer verified CI and supply-chain evidence. Human adoption, independent usability and active-time savings remain uncollected.
+> This is a 4 November 2026 historical snapshot. Refer to [15 November release evidence](../release/release-evidence-2026-11-15.md) for newer verified CI and supply-chain evidence. Human adoption, independent usability and active-time savings remain uncollected.
 
 **Snapshot: 4 November 2026**
 **Status: Automated four-platform offline matrix and quality gates passed; external human validation uncollected.**
@@ -18,9 +18,9 @@
 | Matched developer-time savings | **Not measured** | Counterbalanced manual-vs-toolkit trials and [existing analyser](../pilot/README.md) | Savings inferred from fast code generation alone |
 | Live LLM/provider correctness | **Not verified** | Separate approved integration and quality studies | Demonstrated by mock-mode CI |
 
-## Promotion-friendly statement, supported today
+## Summary supported by evidence
 
-"Designed and released a publicly accessible Apache-2.0-licensed agent project scaffolder with four runnable Python templates spanning LangGraph, Strands and LlamaIndex, template-aware validation, isolated mock providers, generated CI, non-root Docker examples, and Windows/Linux Python 3.11/3.12 automated tests. Established a documented protocol for independent adoption trials and honest impact measurement."
+AET is a publicly accessible, Apache-2.0-licensed agent project scaffolder with four runnable Python templates spanning LangGraph, Strands and LlamaIndex, template-aware validation, isolated mock providers, generated CI, non-root Docker examples, and Windows/Linux Python 3.11/3.12 automated tests. It includes a documented protocol for independent adoption trials and honest impact measurement.
 
 **Additional supported note:** The author exercised the local generated RAG service and identified missing instructions for the file's absolute path and Uvicorn restart. The resulting documentation amendment is **not** independent validation. Private screenshots containing device details are not published in this repository.
 
@@ -33,4 +33,4 @@
 - Independent fresh-user trials are **optional if reviewers become available**; do not make lack of volunteers an engineering milestone blocker.
 - If beneficial, complete matched productivity trials with balanced order before making improvement claims.
 
-Existing [historical M8 KRA evidence](../pilot/kra_evidence_register.md) remains intact for provenance; it predates AET's public licensing and its newer scaffolder-only scope.
+The [historical M8 pilot protocol](../pilot/README.md) remains for provenance; it predates AET's public licensing and its newer scaffolder-only scope.

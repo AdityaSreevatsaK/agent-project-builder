@@ -6,7 +6,7 @@
 
 The [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), provided by Olist, comprises roughly 100,000 historical marketplace orders from 2016–2018. The orders file is `olist_orders_dataset.csv`. Source attribution: *Olist and Sionek (2018), Brazilian E-Commerce Public Dataset by Olist, Kaggle.*
 
-**License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0).** This means the dataset is **not automatically cleared for commercial or employer use**. Before using it for company projects, external presentations, customer work or formal KRA deployment, obtain legal/employer approval or choose an appropriately licensed dataset. Follow the dataset license, source citation and any applicable data terms. The toolkit **does not redistribute, upload, cache in GitHub Actions, or download Olist records**. Obtain the original file separately in a permitted environment if your intended use allows it.
+**License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0).** This means the dataset is **not automatically cleared for commercial or employer use**. Before using it for company projects, external presentations or customer work, obtain legal/employer approval or choose an appropriately licensed dataset. Follow the dataset license, source citation and any applicable data terms. The toolkit **does not redistribute, upload, cache in GitHub Actions, or download Olist records**. Obtain the original file separately in a permitted environment if your intended use allows it.
 
 Other order-status CSV files with the same schema can be evaluated, subject to their own terms.
 
@@ -48,4 +48,4 @@ The output records `dataset_kind: synthetic` and must **never** be described as 
 - **Security:** This exercise intentionally patches only the *temporary generated test project*. It does not alter or ship the synthetic production reference tool.
 - **Human impact:** No claim about saved development hours, cross-team adoption, semantic LLM quality or provider-cloud parity can be inferred.
 
-For actual promotion evidence, retain only properly licensed aggregate summaries and distinguish dataset evaluations from the M8 controlled human pilot. When reporting external-data statistics, record the exact downloaded source/version, timestamp, sampling configuration and the source's licensing clearance.
+When citing this evaluation as evidence, retain only properly licensed aggregate summaries and distinguish dataset evaluations from the M8 controlled human pilot. When reporting external-data statistics, record the exact downloaded source/version, timestamp, sampling configuration and the source's licensing clearance.

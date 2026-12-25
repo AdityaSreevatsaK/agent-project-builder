@@ -80,7 +80,7 @@ Required gates: four Windows/Linux Python 3.11/3.12 smoke jobs and Ruff/mypy/Ban
 | [Issue #50](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/issues/50) | Open external deployment and independent validation gates |
 | [PR #68](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/68) | Open dependency-scanner maintenance at discovery; not included in baseline |
 
-No GitHub release was listed at discovery. No target deployment was independently verified; deployment API inaccessible via current connector. Reference CI container is not an operational deployment. Check current run conclusions and artefact expiry rather than relying on historical evidence links.
+Earlier release evidence is consolidated in the [15 November 2026 release evidence](release/release-evidence-2026-11-15.md) and the [M19 architecture review](release/architecture-review-m19.md). No GitHub release was listed at discovery. No target deployment was independently verified; deployment API inaccessible via current connector. Reference CI container is not an operational deployment. Check current run conclusions and artefact expiry rather than relying on historical evidence links.
 
 ## Actions maintenance
 
