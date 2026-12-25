@@ -1,10 +1,10 @@
 # AET current state and maintenance checkpoint
 
-**Updated 25 December 2026** for the changes listed in the next section; the rest was **observed 20 December 2026**. Source baseline for that observation: [master after PR #67](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/2ebb4d85a5f7d58795684b288d7a2fe02a137682). This is a dated observation, not a live status service. Refresh Git, PR, CI and release state using [AGENTS.md](../AGENTS.md) before work. The 20 December review used remote GitHub source and history; no local checkout or target deployment access.
+**Updated 25 December 2026** for the changes listed in the next section and the statements below that cite #77; the rest was **observed 20 December 2026**. Source baseline for that observation: [master after PR #67](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/2ebb4d85a5f7d58795684b288d7a2fe02a137682). This is a dated observation, not a live status service. Refresh Git, PR, CI and release state using [AGENTS.md](../AGENTS.md) before work. The 20 December review used remote GitHub source and history; no local checkout or target deployment access.
 
 ## Update: 24 and 25 December 2026
 
-Baseline for this update: master at [dfb41a0](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/dfb41a066531058d2a4036a991e3abefe97d4af5). The changes below are **merged only**. No release or deployment was made or verified as part of this update.
+Baseline for this update: master at [70cca7e](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/70cca7eb0d6f429dd8fe69a866faaa933d7aa09c). The changes below are **merged only**. No release, deployment or live-provider check was made or verified as part of this update.
 
 | Change | Merged as | Post-merge CI |
 | --- | --- | --- |
@@ -15,8 +15,18 @@ Baseline for this update: master at [dfb41a0](https://github.com/AdityaSreevatsa
 | [#74](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/74): SPDX licence metadata in all packages and templates | [dfdfc83](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/dfdfc83e7b312f52b0bd3e22c0caafcf57358ab5) | [Run 51564653365](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51564653365): all five jobs passed |
 | [#73](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/73): December fixes recorded and setup guidance corrected | [4e9576e](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/4e9576e15c7c005f42f8c9b3f7fd43a8b11d9d36) | [Run 51643605951](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51643605951): all five jobs passed; [secret scan](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51643605895) passed |
 | [#75](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/75): secret checks search all logs, and the LlamaIndex keyword logger is silenced | [dfb41a0](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/dfb41a066531058d2a4036a991e3abefe97d4af5) | [Run 51645932970](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51645932970): all five jobs passed; [secret scan](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51645932990) passed |
+| [#76](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/76): #73 and #75 recorded as merged, and the audit finding confirmed | [d74a19e](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/d74a19e2162cb6dec8af570fd2af6c787745a281) | [Run 51745650560](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51745650560): all five jobs passed; [secret scan](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51745650549) passed |
+| [#77](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/pull/77): RAG settings and safe document ingestion in Studio and `agentkit build` | [70cca7e](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/70cca7eb0d6f429dd8fe69a866faaa933d7aa09c) | [Run 51748084017](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51748084017): all five jobs passed; [secret scan](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51748083888) passed |
 
 **Existing generated projects do not update themselves.** For #72, adopt the current `app/foundation.py` and add the `require_security_decision` dependency to the inference handler in `app/main.py`; see [existing projects](security/hardened-profile.md#enforcement-and-existing-projects). For #71 and #75, LlamaIndex RAG projects also need the current `app/retrieval.py`.
+
+**RAG settings and documents (#77):** for `langgraph-rag` and `llamaindex-rag`, Studio and `agentkit build` can set the number of passages retrieved per question (top-k, 1 to 5) and use your own `.md` or `.txt` files. The [pull request CI](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51745987947) ran the Chromium workflow on Linux and Windows with Python 3.12, including two managed builds and an answer from an uploaded document. Limits, with details in the [Studio guide](studio/README.md#rag-settings-and-your-own-documents):
+
+- **Mock-tested only:** this shows that retrieval works, not how well a live model would answer.
+- **Size:** at most 200 passages of up to 600 characters, which is about 120 KB of ordinary text across all files.
+- **Search:** matches only the letters a-z and the digits 0-9, so questions in other scripts find nothing.
+- **Storage:** Studio holds the documents in memory until they are removed or replaced, or Studio closes. The generated project keeps their text in `data/documents.jsonl`, which its `.gitignore` and `.dockerignore` exclude by default. A copy of the whole folder still contains it.
+- **Running a project by hand:** copy `.env.example` to `.env` first. Otherwise the app uses its defaults and the sample documents.
 
 Open at the time of writing:
 
@@ -30,7 +40,7 @@ Open at the time of writing:
 
 ## Product and evolution
 
-AET (Agentic Engineering Toolkit) began as a local-first generator with mock/Ollama and read-only Doctor. M4–M10 added demonstration, portable-provider and quality-kit assets; M11 refocused the active product on scaffolding. M12–M19 added LangGraph RAG, native Strands and LlamaIndex, shared app foundations, optional native cloud adapters, isolated tests and pilot protocols. November audit remediation (#51, #58, #60) strengthened RAG, security and reference-image supply chain. December #63–#67 added local Studio without replacing the CLI. Preserve historical packages and tests; they are maintenance/compatibility assets, not the active evaluation roadmap. AEA is an independent evaluation/regression library; optional evaluation of a generated app is a consumer relationship, not a mandatory runtime dependency.
+AET (Agentic Engineering Toolkit) began as a local-first generator with mock/Ollama and read-only Doctor. M4–M10 added demonstration, portable-provider and quality-kit assets; M11 refocused the active product on scaffolding. M12–M19 added LangGraph RAG, native Strands and LlamaIndex, shared app foundations, optional native cloud adapters, isolated tests and pilot protocols. November audit remediation (#51, #58, #60) strengthened RAG, security and reference-image supply chain. December #63–#67 added local Studio without replacing the CLI, and #77 added RAG settings and document ingestion to both. Preserve historical packages and tests; they are maintenance/compatibility assets, not the active evaluation roadmap. AEA is an independent evaluation/regression library; optional evaluation of a generated app is a consumer relationship, not a mandatory runtime dependency.
 
 ## Implementation and evidence
 
@@ -43,14 +53,14 @@ AET (Agentic Engineering Toolkit) began as a local-first generator with mock/Oll
 | Interpreter and configuration selection (#65) | Merged; offline verified | Explicit trusted paths/opt-in PATH discovery; no automatic Python/model installation |
 | Managed mock sessions (#66) | Merged; offline verified | Newest verified project in current process only; private authenticated loopback, 30-minute limit, no question journal; no arbitrary project execution |
 | Cloud example fields (#67) | Merged; PR CI verified | Shared schema, CLI and dynamic browser fields, import/export; writes only .env.example, no credentials or paid inference; post-merge CI must be rechecked |
-| Local RAG | Merged; offline verified | Bounded JSONL, lexical retrieval and cache invalidation; LangGraph ingestion CLI; Studio ingestion/top-k UI and semantic retrieval not implemented |
+| Local RAG | Merged; offline verified | Bounded JSONL, lexical retrieval and cache invalidation; LangGraph ingestion CLI; top-k and document ingestion in Studio and `agentkit build` (#77), mock-tested only; semantic retrieval not implemented |
 | Hardened API and deployment preparation | Merged; reference verified | Optional tenant bearer auth, tenant corpora, process-local quotas, sanitized logs, target lock/digest tooling; not enterprise certification |
 | Independent adoption, actual cloud inference, production deployment | Not verified | See issue #50 and adoption protocol; no measured productivity claim |
 
 ## Architecture and maintenance map
 
 - Root setuptools package (packaging dependency, packaged templates and Studio assets): src/aet_scaffolder/{cli,registry,generator,validator}.py. Atomic staging and no-replace publication; read-only Doctor supports manifest-less legacy projects and is not a runtime probe.
-- lifecycle.py is common to build and Studio. interpreters.py, processes.py and job_store.py handle trusted interpreter selection, owned execution and local status. studio.py serves loopback HTTP, packaged HTML/CSS/JS, bearer session and strict Host/Origin; managed_agent.py proxies fixed mock endpoints using a separate child token. provider_settings.py allows only schema-listed non-secret fields.
+- lifecycle.py is common to build and Studio. interpreters.py, processes.py and job_store.py handle trusted interpreter selection, owned execution and local status. studio.py serves loopback HTTP, packaged HTML/CSS/JS, bearer session and strict Host/Origin; managed_agent.py proxies fixed mock endpoints using a separate child token. provider_settings.py allows only schema-listed non-secret fields. rag_corpus.py validates top-k and turns documents into bounded passages (#77).
 - Each emitted app is independent: FastAPI/Pydantic settings, uvicorn, framework-native modules, optional provider extras, tests, README, Docker reference, own CI. No AET/AEA runtime dependency. Registry and per-template pyproject/config are authoritative for exact dependency ranges.
 - See [deep dive](../PROJECT_DEEP_DIVE.md), [Studio guide](studio/README.md), [provider settings](provider-configuration.md), [security](security/hardened-profile.md), [reproducible deployment](reproducible-deployment.md), and [legacy assets](legacy-assets.md).
 
@@ -80,5 +90,5 @@ See [Actions housekeeping](testing/actions-housekeeping.md) for retention, verif
 - Reference image vulnerability checks found fixable Debian package CVEs; patched base packages and reverified image/SBOM/authentication. Do not extrapolate to target images.
 - Branch reconciliation #67 required combining the non-overlapping managed-agent baseline and retesting final-head browser/CI. Never merge on superseded evidence.
 - Studio keeps local trust explicit: no sandbox, no arbitrary commands, no secret collection, no automatic resume or overwrite; process-group containment does not survive every crash. Generated files remain after failure.
-- Next: RAG configuration and safe ingestion, configurable tools/structured output, deployment profiles and additional templates/multi-agent composition. See [roadmap](roadmap.md). Keep external adoption and target readiness separate: authorised independent reviewer, live-provider budgets/credentials, actual identity/ingress/egress/distributed limits, target image and model-level red team remain outstanding.
+- Next, all planned only: configurable tools, then structured output, then deployment profiles and additional templates/multi-agent composition. See [roadmap](roadmap.md). Keep external adoption and target readiness separate: authorised independent reviewer, live-provider budgets/credentials, actual identity/ingress/egress/distributed limits, target image and model-level red team remain outstanding.
 - Maintain current-state record and owner-authorised private coordination records after material changes. Do not publish private evidence or sensitive paths.
