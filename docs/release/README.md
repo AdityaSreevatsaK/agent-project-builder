@@ -2,7 +2,7 @@
 
 **Complete hands-on instructions:** [End-to-end AET runbook](../END_TO_END_RUNBOOK.md). It includes executable Windows steps for every supported mock template, a four-project automated acceptance command, localhost HTTP and corpus-change demonstrations, and optional provider and Docker flows. The original M19 trial instructions below remain separate; following the runbook yourself is **author-operated**, not an independent adopter trial.
 
-**Latest decision-oriented assessment (15 November 2026):** [AET engineering leadership readiness](leadership-readiness-2026-11-15.md), with final post-merge CI, separate supply-chain checks, open outcome gates and a solo-executable next-step plan. The M19 material below remains the original release-kit guidance.
+**Dated evidence record (15 November 2026):** [AET release evidence](release-evidence-2026-11-15.md), with post-merge CI, separate supply-chain checks, limitations and follow-up work. The M19 material below remains the original release-kit guidance.
 
 **Status:** The automated release-smoke is testable, but the toolkit remains a
 prototype, not production-approved. No independent developer trial, team reuse
@@ -90,7 +90,7 @@ primary RAG corpus-mutation task remains aligned with the existing M15 protocol.
 
 ## For a technical lead or architecture reviewer
 
-See [leadership review](leadership-review.md) for the architecture, frameworks,
+See the [M19 architecture review](architecture-review-m19.md) for the architecture, frameworks,
 provider choices, evidence matrix and risks. Evidence and next-step decisions
 are summarised in [release gate](release-gate.md). Obtain organisational/IP
 authorisation before pilot use. A prototype's passing CI is not permission to

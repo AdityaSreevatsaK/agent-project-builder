@@ -134,7 +134,7 @@ The generator is **not** a managed deployment service. The developer owns everyt
 - **Explicit dependency opt-in:** provider-specific SDK packages belong to the generated project's optional dependency extras.
 - **Evidence integrity:** distinguish deterministic code checks, fake SDK constructors, actual framework SDK offline loops, external provider calls, usability trials and measured productivity.
 
-See `docs/decisions/0001-local-first.md`, `docs/decisions/0011-scaffolder-focus.md` and `docs/release/leadership-review.md` for historical rationale and release framing.
+See `docs/decisions/0001-local-first.md`, `docs/decisions/0011-scaffolder-focus.md` and `docs/release/architecture-review-m19.md` for historical rationale and architecture.
 
 ## 3. Repository map and sources of truth
 

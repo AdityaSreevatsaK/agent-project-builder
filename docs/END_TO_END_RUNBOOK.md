@@ -140,6 +140,6 @@ The PowerShell option **-ExecutionPolicy Bypass** applies only to that new Power
 
 - [Detailed command-by-command technical reference](END_TO_END_RUNBOOK_DETAILED.md) for manual server operation, request payloads, configuration and troubleshooting.
 - [Supported templates and provider wiring](../PROJECT_DEEP_DIVE.md).
-- [Leadership readiness and evidence](release/leadership-readiness-2026-11-15.md).
+- [Release evidence, 15 November 2026](release/release-evidence-2026-11-15.md).
 
 **Reminder:** These demos use synthetic examples. Passing them does not make generated apps production-secure or prove real developer time savings or adoption by other teams.
