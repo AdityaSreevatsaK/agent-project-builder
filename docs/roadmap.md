@@ -24,11 +24,11 @@ The merged Studio baseline and exact verification are tracked in [CURRENT_STATE.
 | P1 shared lifecycle | Verified offline | Registry-backed CLI planner, generator, Doctor, trusted interpreter catalogue and non-secret configuration |
 | P2 Studio builder | Verified offline | Browser review/approval, generation, mock provisioning, tests and HTTP smoke on Windows/Linux |
 | P3 execution resilience | Partial | Last-job journal, cancellation and managed mock sessions verified; resumable execution and crash containment not complete |
-| P4 configuration depth | Partial | Cloud example settings shipped; RAG/top-k/ingestion UI, configurable tools, structured output and deployment profiles planned |
+| P4 configuration depth | Partial | Cloud example settings, RAG top-k and bounded local document ingestion implemented and mock-tested; configurable tools, structured output and deployment profiles planned |
 | P5 wider templates | Planned | Additional templates and multi-agent orchestration only with runnable acceptance and compatibility evidence |
 | P6 independent adoption and enterprise | Pending external evidence | Independent fresh-user trials, matched time study and issue #50 target controls; no release/production claim |
 
-Prioritise completing RAG configuration and ingestion safely, then configurable tools and structured outputs; use actual generated-app tests and browser checks. Independent adoption and issue #50 are separate workstreams.
+Prioritise configurable tools, then structured outputs; use actual generated-app tests and browser checks. Independent adoption and issue #50 are separate workstreams.
 
 ## M15 pilot result boundary
 

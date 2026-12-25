@@ -5,10 +5,18 @@ import json
 import argparse
 import tempfile
 import threading
+from importlib.resources import files
 from pathlib import Path
 
 from aet_scaffolder.lifecycle import Workspace
 from aet_scaffolder.studio import make_server
+
+RAG_DOCUMENTS = [
+    {"name": "lantern-archive.md", "mimeType": "text/markdown",
+     "buffer": b"# Archive\n\nThe cobalt lantern archive opens every Thursday at 14:00.\n"},
+    {"name": "parking.txt", "mimeType": "text/plain",
+     "buffer": b"Fictional visitor parking is beside the north gate.\n"},
+]
 
 
 def main() -> None:
@@ -36,6 +44,7 @@ def main() -> None:
                     expect(page.locator("#provider option[value=ollama]")).to_have_count(0)
                     page.locator("#framework").select_option("LangGraph")
                     page.locator("#template").select_option("tool-agent")
+                    expect(page.locator("#rag-settings")).to_be_hidden()
                     page.locator("#provider").select_option("ollama")
                     expect(page.locator("#provision")).to_be_disabled()
                     expect(page.locator("#model")).to_be_visible()
@@ -102,6 +111,51 @@ def main() -> None:
                         root / "browser-cloud" / ".env.example").read_text(encoding="utf-8")
                     assert not (root / "browser-cloud" / ".env").exists()
                     expect(page.locator("#agent-start")).to_be_disabled()
+                    # RAG settings and documents: reviewed without content, never exported.
+                    page.locator("#framework").select_option("LangGraph")
+                    page.locator("#template").select_option("langgraph-rag")
+                    page.locator("#provider").select_option("mock")
+                    page.locator("#provision").uncheck()
+                    page.locator("#name").fill("browser-rag")
+                    page.locator("#top-k").fill("3")
+                    expect(page.locator("#documents-status")).to_contain_text("bundled sample")
+                    expect(page.locator("#documents")).to_be_enabled()
+                    page.locator("#documents").set_input_files(RAG_DOCUMENTS)
+                    expect(page.locator("#documents-status")).to_contain_text("lantern-archive.md")
+                    page.locator("#review").click()
+                    expect(page.locator("#plan")).to_contain_text("data/documents.jsonl")
+                    expect(page.locator("#plan")).not_to_contain_text("cobalt")
+                    expect(page.locator("#plan")).not_to_contain_text("lantern-archive")
+                    with page.expect_download() as rag_export:
+                        page.locator("#export").click()
+                    rag_config = root / "rag.json"
+                    rag_export.value.save_as(rag_config)
+                    portable = json.loads(rag_config.read_text(encoding="utf-8"))
+                    assert portable["rag_settings"] == {"top_k": 3}
+                    assert "documents" not in portable
+                    page.locator("#documents-remove").click()
+                    expect(page.locator("#documents-status")).to_contain_text("bundled sample")
+                    expect(page.locator("#plan-section")).to_be_hidden()
+                    page.locator("#top-k").fill("1")
+                    page.locator("#import").set_input_files(str(rag_config))
+                    expect(page.locator("#top-k")).to_have_value("3")
+                    expect(page.locator("#documents")).to_be_enabled()
+                    page.locator("#documents").set_input_files(RAG_DOCUMENTS)
+                    expect(page.locator("#documents-status")).to_contain_text("parking.txt")
+                    page.locator("#review").click()
+                    expect(page.locator("#plan")).to_contain_text("data/documents.jsonl")
+                    page.locator("#consent").check()
+                    page.locator("#execute").click()
+                    expect(page.locator("#status")).to_contain_text("browser-rag", timeout=15000)
+                    expect(page.locator("#status")).to_contain_text("passed", timeout=15000)
+                    data = root / "browser-rag" / "data"
+                    assert "cobalt lantern" in (data / "documents.jsonl").read_text(encoding="utf-8")
+                    assert (data / "knowledge.jsonl").read_text(encoding="utf-8") == files(
+                        "aet_scaffolder").joinpath("templates", "langgraph_rag", "data",
+                                                   "knowledge.jsonl").read_text(encoding="utf-8")
+                    example = (root / "browser-rag" / ".env.example").read_text(encoding="utf-8")
+                    assert "AET_TOP_K=3" in example
+                    assert "AET_KNOWLEDGE_PATH=data/documents.jsonl" in example
                     if args.managed:
                         page.locator("#framework").select_option("LangGraph")
                         page.locator("#template").select_option("tool-agent")
@@ -127,13 +181,35 @@ def main() -> None:
                         page.locator("#agent-stop").click()
                         expect(page.locator("#agent-status")).to_have_text("stopped")
                         assert agent.ended.is_set()
+                        # The managed RAG agent must answer from the uploaded documents.
+                        page.locator("#template").select_option("langgraph-rag")
+                        page.locator("#name").fill("managed-rag")
+                        page.locator("#provision").check()
+                        expect(page.locator("#documents")).to_be_enabled()
+                        page.locator("#documents").set_input_files(RAG_DOCUMENTS)
+                        expect(page.locator("#review")).to_be_enabled()
+                        expect(page.locator("#documents-status")).to_contain_text("lantern-archive.md")
+                        page.locator("#review").click()
+                        expect(page.locator("#plan")).to_contain_text("managed-rag")
+                        page.locator("#consent").check()
+                        page.locator("#execute").click()
+                        expect(page.locator("#status")).to_contain_text("managed-rag", timeout=15000)
+                        expect(page.locator("#status")).to_contain_text("passed", timeout=720000)
+                        expect(page.locator("#agent-start")).to_be_enabled()
+                        page.locator("#agent-start").click()
+                        expect(page.locator("#agent-status")).to_have_text("running", timeout=40000)
+                        page.locator("#question").fill("When does the cobalt lantern archive open?")
+                        page.locator("#ask").click()
+                        expect(page.locator("#answer")).to_contain_text("Thursday at 14:00", timeout=15000)
+                        page.locator("#agent-stop").click()
+                        expect(page.locator("#agent-status")).to_have_text("stopped")
                 finally:
                     browser.close()
         finally:
             server.shutdown()
             server.server_close()
             worker.join(10)
-    print("PASS: authenticated Studio Chromium workflow, configuration import/export and generation")
+    print("PASS: authenticated Studio Chromium workflow, configuration import/export, RAG documents and generation")
 
 
 if __name__ == "__main__":
