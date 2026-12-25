@@ -15,7 +15,11 @@ from .lifecycle import Workspace, execute, make_plan
 from .registry import capabilities
 from .job_store import JobStore
 from .managed_agent import ManagedAgent
+from .rag_corpus import MAX_REQUEST_BYTES, RagCorpus, RagCorpusError, ingest_documents
 from pathlib import Path
+
+
+_MAX_BODY_BYTES = 8192
 
 
 class StudioState:
@@ -24,6 +28,7 @@ class StudioState:
         self.token = secrets.token_urlsafe(32)
         self.lock = threading.Lock()
         self.pending = None
+        self.corpus = None
         self.store = JobStore(workspace.root)
         try:
             self.job = self.store.load()
@@ -37,25 +42,44 @@ class StudioState:
         self.agent_ready = False
         self.verified_identity = None
 
+    def _require_idle(self) -> None:
+        if self.closed or self.agent is not None or (self.job and self.job["status"] == "running"):
+            raise ValueError("Studio is closing or a job is already running")
+
+    def set_documents(self, documents: object) -> dict:
+        """Hold one corpus in memory only; an empty list clears it."""
+        with self.lock:
+            self._require_idle()
+        corpus = None if documents == [] else ingest_documents(documents)
+        with self.lock:
+            # Ingestion ran unlocked, so a job may have started meanwhile.
+            self._require_idle()
+            self.corpus = corpus
+            self.pending = None
+        if corpus is None:
+            return {"sha256": None, "passages": 0, "bytes": 0, "files": []}
+        return {"sha256": corpus.sha256, "passages": corpus.passages, "bytes": corpus.bytes,
+                "files": [{"name": item.name, "bytes": item.bytes} for item in corpus.files]}
+
     def preview(self, config: dict) -> dict:
         with self.lock:
-            if self.closed or self.agent is not None or (self.job and self.job["status"] == "running"):
-                raise ValueError("Studio is closing or a job is already running")
-            plan = make_plan(self.workspace, config)
+            self._require_idle()
+            # A held corpus is used only by a configuration that names it.
+            corpus = self.corpus if isinstance(config, dict) and "documents" in config else None
+            plan = make_plan(self.workspace, config, corpus=corpus)
             key = secrets.token_urlsafe(24)
-            self.pending = (key, plan, time.monotonic() + 600)
+            self.pending = (key, plan, corpus, time.monotonic() + 600)
             return {"approval": key, "plan": plan}
 
     def start(self, approval: str) -> dict:
         with self.lock:
-            if self.closed or self.agent is not None or (self.job and self.job["status"] == "running"):
-                raise ValueError("Studio is closing or a job is already running")
+            self._require_idle()
             if not self.pending or not isinstance(approval, str):
                 raise ValueError("Review a fresh plan")
-            key, plan, expiry = self.pending
+            key, plan, corpus, expiry = self.pending
             if approval != key or time.monotonic() > expiry:
                 raise ValueError("Plan approval is invalid or expired")
-            if make_plan(self.workspace, plan["config"]) != plan:
+            if make_plan(self.workspace, plan["config"], corpus=corpus) != plan:
                 raise ValueError("Plan changed; review again")
             self.pending = None
             self.verified_identity = None
@@ -67,7 +91,7 @@ class StudioState:
             except (ValueError, OSError):
                 self.job["status"] = "failed"
                 raise
-            self.worker = threading.Thread(target=self._worker, args=(plan,), daemon=False)
+            self.worker = threading.Thread(target=self._worker, args=(plan, corpus), daemon=False)
             self.worker.start()
             return self.snapshot_locked()
 
@@ -78,13 +102,13 @@ class StudioState:
         with self.lock:
             return self.snapshot_locked()
 
-    def _worker(self, plan: dict) -> None:
+    def _worker(self, plan: dict, corpus: RagCorpus | None) -> None:
         def emit(event: dict) -> None:
             with self.lock:
                 self.job["events"].append({**event, "sequence": len(self.job["events"]) + 1})
                 self.store.save(self.job)
         try:
-            status = execute(self.workspace, plan, emit, self.cancel.is_set)
+            status = execute(self.workspace, plan, emit, self.cancel.is_set, corpus=corpus)
         except (ValueError, OSError, RuntimeError) as exc:
             status = "failed"
             # No raw exceptions, child logs, credentials or filesystem details in API errors.
@@ -255,13 +279,16 @@ def make_server(workspace: Workspace, port: int = 8765) -> ThreadingHTTPServer:
                 self._json(415, {"error": "JSON request required"})
                 return
             try:
+                path = urlsplit(self.path).path
+                limit = MAX_REQUEST_BYTES if path == "/api/documents" else _MAX_BODY_BYTES
                 lengths = self.headers.get_all("Content-Length") or []
-                if len(lengths) != 1 or not 0 < int(lengths[0]) <= 8192:
+                if len(lengths) != 1 or not 0 < int(lengths[0]) <= limit:
                     raise ValueError("Invalid request length")
                 data = json.loads(self.rfile.read(int(lengths[0])))
-                path = urlsplit(self.path).path
                 if path == "/api/plan":
                     result = state.preview(data)
+                elif path == "/api/documents" and isinstance(data, dict) and set(data) == {"documents"}:
+                    result = state.set_documents(data["documents"])
                 elif path == "/api/execute" and isinstance(data, dict) and set(data) == {"approval"}:
                     result = state.start(data["approval"])
                 elif path == "/api/cancel" and data == {}:
@@ -275,6 +302,8 @@ def make_server(workspace: Workspace, port: int = 8765) -> ThreadingHTTPServer:
                 else:
                     raise ValueError("Unknown operation or invalid request")
                 self._json(200, result)
+            except RagCorpusError as exc:
+                self._json(400, {"error": str(exc)})
             except (ValueError, OSError, TypeError, RuntimeError):
                 self._json(400, {"error": "Invalid configuration, destination, or approval; review a fresh plan"})
 

@@ -40,6 +40,9 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("--model", help="Local Ollama model identifier")
     build.add_argument("--provider-setting", action="append", default=[], metavar="KEY=VALUE",
                        help="Non-secret provider setting in .env.example (repeatable)")
+    build.add_argument("--top-k", type=int, metavar="N", help="Passages retrieved per question, 1 to 5 (RAG templates only)")
+    build.add_argument("--documents", metavar="DIR",
+                       help="Use the .md and .txt files at the top level of DIR (RAG templates only)")
     build.add_argument("--provision", action="store_true", help="Plan isolated mock installation and tests")
     build.add_argument("--execute", action="store_true", help="Approve the displayed plan, including package downloads")
     doctor = subparsers.add_parser("doctor", help="Safely inspect generated project files and Python syntax")
@@ -57,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "build":
         from .lifecycle import Workspace, make_plan, execute
+        from .rag_corpus import ingest_directory
         try:
             workspace = Workspace(args.workspace, python_paths=(args.python,) if args.python else ())
             config = {
@@ -76,10 +80,17 @@ def main(argv: list[str] | None = None) -> int:
                 config["model"] = args.model
             if args.provider_setting:
                 config["provider_settings"] = parse_assignments(args.provider_setting)
-            plan = make_plan(workspace, config)
+            if args.top_k is not None:
+                config["rag_settings"] = {"top_k": args.top_k}
+            corpus = None
+            if args.documents is not None:
+                corpus = ingest_directory(args.documents)
+                config["documents"] = corpus.sha256
+            plan = make_plan(workspace, config, corpus=corpus)
             print(json.dumps(plan, indent=2), flush=True)
             if args.execute:
-                status = execute(workspace, plan, lambda event: print(json.dumps(event), flush=True))
+                status = execute(workspace, plan, lambda event: print(json.dumps(event), flush=True),
+                                 corpus=corpus)
                 if status != "passed":
                     return 1
         except (ValueError, OSError, RuntimeError) as exc:

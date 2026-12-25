@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import Mapping
 
 from .provider_settings import fields_for
+from .rag_corpus import rag_options
 
 DEFAULT_TEMPLATE = "tool-agent"
 MANIFEST_FILE = ".aet-template.json"
@@ -163,6 +164,7 @@ def capabilities() -> list[dict]:
             "description": spec.description,
             "providers": list(spec.providers),
             "provider_fields": {provider: fields_for(spec.name, provider) for provider in spec.providers},
+            "rag_options": rag_options(spec.kind),
             "verified_python": ["3.11", "3.12"],
             "verified_os": ["Windows", "Linux"],
             "required_dependencies": sorted(spec.required_dependencies),

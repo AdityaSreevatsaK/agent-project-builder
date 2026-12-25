@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .registry import DEFAULT_TEMPLATE, MANIFEST_FILE, MANIFEST_VERSION, get_template
 from .provider_settings import validate_settings, apply_example
+from .rag_corpus import CORPUS_PATH, RagCorpus, rag_environment
 
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 MODEL_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
@@ -38,6 +39,8 @@ def generate(
     provider: str = "mock",
     model: str | None = None,
     provider_settings: dict | None = None,
+    rag_settings: dict | None = None,
+    corpus: RagCorpus | None = None,
 ) -> Path:
     validate_name(name)
     try:
@@ -55,8 +58,11 @@ def generate(
         raise GenerationError("invalid Ollama model name (no spaces or control characters allowed)")
     try:
         settings = validate_settings(template, provider, provider_settings)
+        settings.update(rag_environment(rag_settings, corpus is not None))
     except ValueError as exc:
         raise GenerationError(str(exc)) from exc
+    if spec.kind != "rag" and (rag_settings is not None or corpus is not None):
+        raise GenerationError("RAG settings and documents require a RAG template")
     parent = Path(output_dir).resolve()
     if not parent.is_dir():
         raise GenerationError(f"output directory does not exist: {parent}")
@@ -82,6 +88,8 @@ def generate(
                 except ValueError as exc:
                     raise GenerationError(str(exc)) from exc
                 example.write_text(updated, encoding="utf-8", newline="\n")
+            if corpus is not None:
+                (staging / CORPUS_PATH).write_text(corpus.payload, encoding="ascii", newline="\n")
             (staging / MANIFEST_FILE).write_text(
                 json.dumps(
                     {"schema_version": MANIFEST_VERSION, "template": spec.name},

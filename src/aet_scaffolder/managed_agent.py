@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from .lifecycle import Workspace, _child_environment
+from .lifecycle import Workspace, _child_environment, _custom_rag_environment
 from .processes import StageCancelled, run_owned
 from .registry import get_template
 from .validator import validate_project
@@ -64,6 +64,7 @@ class ManagedAgent:
         if not interpreter.is_file() or (project / ".venv").is_symlink():
             raise ValueError("Project environment is unavailable")
         self.project = project
+        self.rag_environment = _custom_rag_environment(config)
         self.endpoint = get_template(config["template"]).endpoint
         self.limit = 1000 if config["template"] == "strands-agent" else 2000
         self.token = secrets.token_urlsafe(32)
@@ -80,7 +81,7 @@ class ManagedAgent:
         try:
             with tempfile.TemporaryDirectory(prefix="aet-session-") as directory:
                 port_file = Path(directory) / "port"
-                env = _child_environment()
+                env = {**_child_environment(), **self.rag_environment}
                 env["AET_STUDIO_AGENT_TOKEN"] = self.token
                 def stopping():
                     if not self.ready.is_set() and port_file.is_file():
