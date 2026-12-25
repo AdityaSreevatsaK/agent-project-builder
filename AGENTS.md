@@ -1,10 +1,10 @@
-# AET: guidance for repository-aware coding agents
+# Agent Project Builder: guidance for repository-aware coding agents
 
 **Start here:** [PROJECT_DEEP_DIVE.md](PROJECT_DEEP_DIVE.md) is the comprehensive, source-grounded architecture and maintenance reference. It covers product objectives, the entire repository structure, four generated applications, 23 declared template/provider configurations, the CLI/generator/Doctor, framework-native model integrations, API contracts, RAG corpus rules, caching, security, CI evidence, extension procedures, limitations and troubleshooting. **Read the relevant sections before changing code.** The running source code and tests take precedence over explanatory prose.
 
 ## Project identity
 
-- **Product:** Agentic Engineering Toolkit, presently focused on *Agent Project Scaffolding*, not an agent-evaluation platform.
+- **Product:** Agent Project Builder, previously Agentic Engineering Toolkit (AET). It creates ready-to-run AI agent projects and is not an agent-evaluation platform. "AET" remains the short code in these documents and in settings, package and repository names.
 - **CLI:** `agentkit list`, `agentkit new`, `agentkit doctor`, `agentkit build`, `agentkit studio`; tested Python 3.11/3.12 on Linux/Windows.
 - **Templates:** `tool-agent`, `langgraph-rag`, `strands-agent`, `llamaindex-rag`. Choose only supported provider combinations from `src/aet_scaffolder/registry.py`.
 - **Default:** deterministic local `mock`. Do not introduce paid inference, credentials, network requirements or real customer records into CI.
@@ -58,7 +58,7 @@ Before substantial work, read this file, [current state](docs/CURRENT_STATE.md),
 - Root and per-template tests: `tests/` and each template's `tests/`.
 - Root CI: `.github/workflows/ci.yml`. Dependency audit: `.github/workflows/dependency-audit.yml`.
 - Detailed test/evidence limitations: `docs/testing/` and `docs/release/`.
-- Product boundary: `docs/decisions/0011-scaffolder-focus.md`.
+- Product boundary: `docs/decisions/0011-scaffolder-focus.md`. Product name: `docs/decisions/0019-agent-project-builder-name.md`.
 - Security and licensing: `SECURITY.md`, `LICENSE`, `NOTICE`.
 
 **Consult [PROJECT_DEEP_DIVE.md](PROJECT_DEEP_DIVE.md) for the technical details; this short file deliberately avoids duplicating the full reference.**

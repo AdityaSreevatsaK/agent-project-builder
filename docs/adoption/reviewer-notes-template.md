@@ -25,6 +25,6 @@
 - Interested in permitted internal trial: Yes / No / Undecided
 - Evidence location (approved private system, no URL/PII in public repo): __________
 - Outcome: Complete / Incomplete / Abandoned
-- Independent of AET author: Yes / No
+- Independent of the Agent Project Builder author: Yes / No
 
 **Observation category:** independent usability trial. This is *not* a matched manual baseline or measured developer time saved. One response does not establish organisational adoption.

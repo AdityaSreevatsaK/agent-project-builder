@@ -1,4 +1,4 @@
-# AET current state and maintenance checkpoint
+# Agent Project Builder: current state and maintenance checkpoint
 
 **Updated 25 December 2026** for the changes listed in the next section and the statements below that cite #77; the rest was **observed 20 December 2026**. Source baseline for that observation: [master after PR #67](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/2ebb4d85a5f7d58795684b288d7a2fe02a137682). This is a dated observation, not a live status service. Refresh Git, PR, CI and release state using [AGENTS.md](../AGENTS.md) before work. The 20 December review used remote GitHub source and history; no local checkout or target deployment access.
 
@@ -28,6 +28,8 @@ Baseline for this update: master at [70cca7e](https://github.com/AdityaSreevatsa
 - **Storage:** Studio holds the documents in memory until they are removed or replaced, or Studio closes. The generated project keeps their text in `data/documents.jsonl`, which its `.gitignore` and `.dockerignore` exclude by default. A copy of the whole folder still contains it.
 - **Running a project by hand:** copy `.env.example` to `.env` first. Otherwise the app uses its defaults and the sample documents.
 
+**Product renamed (25 December 2026):** Agentic Engineering Toolkit (AET) is now **Agent Project Builder**. Only the wording changed; see [ADR-0019](decisions/0019-agent-project-builder-name.md).
+
 Open at the time of writing:
 
 - [Issue #50](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/issues/50): external production controls and validation gates.
@@ -40,7 +42,7 @@ Open at the time of writing:
 
 ## Product and evolution
 
-AET (Agentic Engineering Toolkit) began as a local-first generator with mock/Ollama and read-only Doctor. M4–M10 added demonstration, portable-provider and quality-kit assets; M11 refocused the active product on scaffolding. M12–M19 added LangGraph RAG, native Strands and LlamaIndex, shared app foundations, optional native cloud adapters, isolated tests and pilot protocols. November audit remediation (#51, #58, #60) strengthened RAG, security and reference-image supply chain. December #63–#67 added local Studio without replacing the CLI, and #77 added RAG settings and document ingestion to both. Preserve historical packages and tests; they are maintenance/compatibility assets, not the active evaluation roadmap. AEA is an independent evaluation/regression library; optional evaluation of a generated app is a consumer relationship, not a mandatory runtime dependency.
+Agent Project Builder (AET) creates ready-to-run AI agent projects, with tests included. It began as a local-first generator with mock/Ollama and read-only Doctor. M4–M10 added demonstration, portable-provider and quality-kit assets; M11 refocused the active product on scaffolding. M12–M19 added LangGraph RAG, native Strands and LlamaIndex, shared app foundations, optional native cloud adapters, isolated tests and pilot protocols. November audit remediation (#51, #58, #60) strengthened RAG, security and reference-image supply chain. December #63–#67 added local Studio without replacing the CLI, and #77 added RAG settings and document ingestion to both. Preserve historical packages and tests; they are maintenance/compatibility assets, not the active evaluation roadmap. AEA is an independent evaluation/regression library; optional evaluation of a generated app is a consumer relationship, not a mandatory runtime dependency.
 
 ## Implementation and evidence
 

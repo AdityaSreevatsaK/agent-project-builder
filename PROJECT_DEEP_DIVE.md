@@ -1,9 +1,9 @@
-# AET Engineering Reference for Maintainers and AI Coding Agents
+# Agent Project Builder: Engineering Reference for Maintainers and AI Coding Agents
 
 > **Document purpose:** Deep, source-grounded technical orientation for a new engineer, reviewer or repository-aware coding agent. Read this before altering AET. It is deliberately more comprehensive than the quick-start README. The canonical behaviour remains the source code and tests. When they disagree with this document, inspect the code, document the discrepancy and fix the documentation rather than assuming the prose is executable truth.
 >
 > **Repository:** [AdityaSreevatsaK/agentic-engineering-toolkit](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit)  
-> **Active product:** Agent Project Scaffolder  
+> **Active product:** Agent Project Builder  
 > **Python:** 3.11+; required CI tests 3.11 and 3.12  
 > **Current package metadata version:** `aet-scaffolder 0.8.0`, from root `pyproject.toml`  
 > **Default branch:** `master`; protected by a GitHub branch ruleset  
@@ -33,7 +33,9 @@
 
 ### 1.1 What AET is
 
-**Agentic Engineering Toolkit (AET)** currently means the **Agent Project Scaffolder**, a local-first Python tool that creates complete, individually installable starter applications for agent-related use cases. A new user selects a framework-oriented template and a supported model-provider configuration, generates the project, validates its structure and syntax, installs its dependencies, runs tests and starts a local FastAPI application.
+Previously called **Agentic Engineering Toolkit (AET)**. "AET" remains as the short code in settings, package and repository names. It is also used as shorthand in this document.
+
+**Agent Project Builder** is a local-first Python tool that creates complete, individually installable starter applications for agent-related use cases. A new user selects a framework-oriented template and a supported model-provider configuration, generates the project, validates its structure and syntax, installs its dependencies, runs tests and starts a local FastAPI application.
 
 The reusable asset is **the generation system and its tested reference implementations**. It is not an agent host, common runtime required by generated applications, evaluation server, cloud provisioning stack or ready-made enterprise platform.
 
@@ -1160,7 +1162,7 @@ Do not change visibility without an explicit owner decision after reviewing thes
 
 A careful description is:
 
-> AET is a Python project scaffolder producing four self-contained LangGraph, Strands and LlamaIndex starter applications. It offers 23 allowed template/provider configurations, a deterministic offline mock path, project validation, generated tests/CI and local HTTP foundations. Its cross-platform, offline regression and deep-event suites have passed on documented GitHub Actions runs. Live cloud inference, production security, team adoption and developer-time improvements require separate validation.
+> Agent Project Builder is a Python tool producing four self-contained LangGraph, Strands and LlamaIndex starter applications. It offers 23 allowed template/provider configurations, a deterministic offline mock path, project validation, generated tests/CI and local HTTP foundations. Its cross-platform, offline regression and deep-event suites have passed on documented GitHub Actions runs. Live cloud inference, production security, team adoption and developer-time improvements require separate validation.
 
 Avoid saying "production-ready cross-cloud agent platform", "autonomous agent evaluation engine", "certified secure", "fully cloud-tested" or "reduces delivery time by X%" without genuinely new, documented evidence.
 
@@ -1235,6 +1237,7 @@ A satisfactory engineering hand-off includes: link to the PR/commit, specific fi
 - `docs/decisions/0014-generated-app-foundations.md`: application foundations and deployment caveats.
 - `docs/decisions/0017-strands-provider-flexibility.md`: SDK-native Strands integrations.
 - `docs/decisions/0018-llamaindex-rag-template.md`: native LlamaIndex starter.
+- `docs/decisions/0019-agent-project-builder-name.md`: product name and unchanged identifiers.
 - `docs/testing/comprehensive-matrix-2026-11-04.md`: declared pairing matrix details and provenance.
 - `docs/testing/deep-event-testing.md`: event-runner scope, schema and limitations.
 - `docs/testing/deep-event-sweep-2026-11-05.md`: executed event evidence and Windows fix.

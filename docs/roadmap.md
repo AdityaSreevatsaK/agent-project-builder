@@ -1,6 +1,6 @@
-# AET Scaffolder roadmap
+# Agent Project Builder roadmap
 
-The reusable asset is the **Agent Project Scaffolder**, not an evaluation framework. AEA remains a distinct project.
+The reusable asset is **Agent Project Builder** (short code: AET), not an evaluation framework. AEA remains a distinct project.
 
 | Milestone | Outcome | Acceptance evidence |
 | --- | --- | --- |

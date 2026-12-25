@@ -1,4 +1,4 @@
-# Test AET locally
+# Test Agent Project Builder locally
 
 Generate a LangGraph RAG app and check that it answers from a document you add. Use Git, Python 3.11 or 3.12, and an internet connection for package installation. The mock provider runs locally without credentials.
 
@@ -25,7 +25,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 ```
 
-If using Python 3.11, substitute `3.11` for `3.12`. In the same terminal, install AET and run the preflight:
+If using Python 3.11, substitute `3.11` for `3.12`. In the same terminal, install Agent Project Builder and run the preflight:
 
 ```text
 python -m pip install -e .
