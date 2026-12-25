@@ -11,6 +11,9 @@ from pathlib import Path
 from aet_scaffolder.lifecycle import Workspace
 from aet_scaffolder.studio import make_server
 
+# Each of the two managed builds. Both, plus every other wait here, must fit the
+# 20-minute CI step so that a slow build fails with a clear assertion.
+BUILD_TIMEOUT_MS = 300_000
 RAG_DOCUMENTS = [
     {"name": "lantern-archive.md", "mimeType": "text/markdown",
      "buffer": b"# Archive\n\nThe cobalt lantern archive opens every Thursday at 14:00.\n"},
@@ -156,6 +159,17 @@ def main() -> None:
                     example = (root / "browser-rag" / ".env.example").read_text(encoding="utf-8")
                     assert "AET_TOP_K=3" in example
                     assert "AET_KNOWLEDGE_PATH=data/documents.jsonl" in example
+                    # The server still holds the documents, so a reloaded page must show and use them.
+                    page.reload()
+                    expect(page.locator("#status")).to_contain_text("browser-rag")
+                    page.locator("#framework").select_option("LangGraph")
+                    page.locator("#template").select_option("langgraph-rag")
+                    expect(page.locator("#documents-status")).to_contain_text("lantern-archive.md")
+                    page.locator("#name").fill("browser-reloaded")
+                    page.locator("#review").click()
+                    expect(page.locator("#plan")).to_contain_text("data/documents.jsonl")
+                    page.locator("#documents-remove").click()
+                    expect(page.locator("#documents-status")).to_contain_text("bundled sample")
                     if args.managed:
                         page.locator("#framework").select_option("LangGraph")
                         page.locator("#template").select_option("tool-agent")
@@ -167,7 +181,7 @@ def main() -> None:
                         page.locator("#consent").check()
                         page.locator("#execute").click()
                         expect(page.locator("#status")).to_contain_text("browser-managed", timeout=15000)
-                        expect(page.locator("#status")).to_contain_text("passed", timeout=720000)
+                        expect(page.locator("#status")).to_contain_text("passed", timeout=BUILD_TIMEOUT_MS)
                         expect(page.locator("#agent-start")).to_be_enabled()
                         page.locator("#agent-start").click()
                         expect(page.locator("#agent-status")).to_have_text("running", timeout=40000)
@@ -194,7 +208,7 @@ def main() -> None:
                         page.locator("#consent").check()
                         page.locator("#execute").click()
                         expect(page.locator("#status")).to_contain_text("managed-rag", timeout=15000)
-                        expect(page.locator("#status")).to_contain_text("passed", timeout=720000)
+                        expect(page.locator("#status")).to_contain_text("passed", timeout=BUILD_TIMEOUT_MS)
                         expect(page.locator("#agent-start")).to_be_enabled()
                         page.locator("#agent-start").click()
                         expect(page.locator("#agent-status")).to_have_text("running", timeout=40000)

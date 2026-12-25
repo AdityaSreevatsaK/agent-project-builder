@@ -3,7 +3,10 @@ import json
 import threading
 import time
 
+import pytest
+
 from aet_scaffolder.lifecycle import Workspace
+from aet_scaffolder.rag_corpus import RagCorpusError
 from aet_scaffolder.studio import make_server
 
 
@@ -95,6 +98,42 @@ def test_documents_endpoint_requires_session_and_bounds_body(tmp_path):
         assert request(post, b'{"documents": []}') == (
             200, {"sha256": None, "passages": 0, "bytes": 0, "files": []})
         assert server.studio_state.corpus is None
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(5)
+
+
+def test_reloaded_page_can_read_the_held_documents(tmp_path):
+    server = make_server(Workspace(tmp_path), 0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    state = server.studio_state
+
+    def read(headers):
+        connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        try:
+            connection.request("GET", "/api/documents", headers=headers)
+            response = connection.getresponse()
+            return response.status, json.loads(response.read())
+        finally:
+            connection.close()
+
+    auth = {"Authorization": "Bearer " + state.token}
+    try:
+        assert read(auth) == (200, {"sha256": None, "passages": 0, "bytes": 0, "files": []})
+        held = state.set_documents([{"name": "guide.md", "text": "lantern"}])
+        with pytest.raises(RagCorpusError):
+            state.set_documents([{"name": "guide.pdf", "text": "rejected"}])
+        plan = state.preview({"name": "rag-demo", "template": "langgraph-rag", "provider": "mock",
+                              "provision": False, "documents": held["sha256"]})
+        state.start(plan["approval"])
+        state.worker.join(10)
+        assert state.snapshot()["status"] == "passed"
+        # A rejected upload and a finished job both leave the documents in place.
+        assert read(auth) == (200, held)
+        assert read({})[0] == 401
+        assert read({**auth, "Host": "evil.example"})[0] == 403
     finally:
         server.shutdown()
         server.server_close()

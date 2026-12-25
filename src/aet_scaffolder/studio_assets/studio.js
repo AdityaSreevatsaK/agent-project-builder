@@ -5,8 +5,9 @@ if (fragment) { sessionStorage.setItem("aet-studio-session", fragment); history.
 const token = fragment || sessionStorage.getItem("aet-studio-session") || "";
 let templates = [], approval = null, approvedPlan = null, revision = 0;
 let agentStatus = "stopped", agentBusy = false, asking = false, buildStatus = "idle";
-// Documents held by the Studio server for this page: {sha256, passages, bytes, files}.
+// Documents held by the Studio server: {sha256, passages, bytes, files}, or null when it holds none.
 let corpus = null, documentsBusy = false;
+function setCorpus(held) { corpus = held.sha256 ? held : null; }
 async function api(path, body) {
   const options = {headers: {Authorization: "Bearer " + token}};
   if (body !== undefined) { options.method = "POST"; options.headers["Content-Type"] = "application/json"; options.body = JSON.stringify(body); }
@@ -72,7 +73,8 @@ async function readDocuments(files, limits) {
     if (!limits.extensions.some(extension => file.name.toLowerCase().endsWith(extension))) throw Error(file.name + ": only " + limits.extensions.join(" and ") + " files are supported");
     if (file.size > limits.max_file_bytes) throw Error(file.name + ": larger than " + formatBytes(limits.max_file_bytes));
     const content = await file.arrayBuffer();
-    try { documents.push({name:file.name,text:new TextDecoder("utf-8",{fatal:true}).decode(content)}); }
+    // Keep any byte-order mark, as the command line does, so the same file gives the same hash.
+    try { documents.push({name:file.name,text:new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(content)}); }
     catch { throw Error(file.name + ": not valid UTF-8 text"); }
   }
   if (new TextEncoder().encode(JSON.stringify({documents})).length > limits.max_request_bytes) throw Error("The documents are too large together; the limit is " + formatBytes(limits.max_request_bytes));
@@ -82,10 +84,8 @@ async function readDocuments(files, limits) {
 // After a failure the previous documents stay selected; the server rejects a plan whose hash it does not hold.
 async function updateDocuments(prepare) {
   documentsBusy = true; invalidate(); $("error").textContent = ""; renderDocuments(); updateControls();
-  try {
-    const held = await api("/api/documents",{documents:await prepare()});
-    corpus = held.sha256 ? held : null;
-  } catch (err) { error(err); }
+  try { setCorpus(await api("/api/documents",{documents:await prepare()})); }
+  catch (err) { error(err); }
   finally { documentsBusy = false; renderDocuments(); updateControls(); }
 }
 function updateControls() {
@@ -191,4 +191,4 @@ $("ask-form").addEventListener("submit", async event => {
   finally { asking=false; $("ask").disabled=agentStatus!=="running"; }
 });
 async function poll() { try { render(await api("/api/job")); renderAgent(await api("/api/agent")); } catch (err) { error(err); } finally { setTimeout(poll,1000); } }
-(async () => { try { const data = await api("/api/capabilities"); templates=data.templates; options("interpreter",data.interpreters.map(i=>({value:i.id,label:i.version+" · "+i.path}))); $("interpreter").value=data.default_interpreter; $("python-note").textContent=data.rejected_interpreters.length ? "Some local interpreters were rejected. Check your launch configuration." : "Select a trusted interpreter. Use --python or --discover-python when launching Studio to add more."; updateControls(); $("workspace").textContent="Destination workspace: "+data.workspace; options("framework",[...new Set(templates.map(t=>t.framework))].map(v=>({value:v,label:v}))); updateTemplates(); poll(); } catch(err) { error(err); $("review").disabled=true; } })();
+(async () => { try { const data = await api("/api/capabilities"); setCorpus(await api("/api/documents")); templates=data.templates; options("interpreter",data.interpreters.map(i=>({value:i.id,label:i.version+" · "+i.path}))); $("interpreter").value=data.default_interpreter; $("python-note").textContent=data.rejected_interpreters.length ? "Some local interpreters were rejected. Check your launch configuration." : "Select a trusted interpreter. Use --python or --discover-python when launching Studio to add more."; updateControls(); $("workspace").textContent="Destination workspace: "+data.workspace; options("framework",[...new Set(templates.map(t=>t.framework))].map(v=>({value:v,label:v}))); updateTemplates(); poll(); } catch(err) { error(err); $("review").disabled=true; } })();

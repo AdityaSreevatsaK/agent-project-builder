@@ -22,6 +22,14 @@ from pathlib import Path
 _MAX_BODY_BYTES = 8192
 
 
+def _describe_documents(corpus: RagCorpus | None) -> dict:
+    """Summarise documents for the private browser session: names, but no text."""
+    if corpus is None:
+        return {"sha256": None, "passages": 0, "bytes": 0, "files": []}
+    return {"sha256": corpus.sha256, "passages": corpus.passages, "bytes": corpus.bytes,
+            "files": [{"name": item.name, "bytes": item.bytes} for item in corpus.files]}
+
+
 class StudioState:
     def __init__(self, workspace: Workspace):
         self.workspace = workspace
@@ -56,10 +64,13 @@ class StudioState:
             self._require_idle()
             self.corpus = corpus
             self.pending = None
-        if corpus is None:
-            return {"sha256": None, "passages": 0, "bytes": 0, "files": []}
-        return {"sha256": corpus.sha256, "passages": corpus.passages, "bytes": corpus.bytes,
-                "files": [{"name": item.name, "bytes": item.bytes} for item in corpus.files]}
+        return _describe_documents(corpus)
+
+    def documents(self) -> dict:
+        """Describe the held documents, so that a reloaded page can show them."""
+        with self.lock:
+            corpus = self.corpus
+        return _describe_documents(corpus)
 
     def preview(self, config: dict) -> dict:
         with self.lock:
@@ -266,6 +277,8 @@ def make_server(workspace: Workspace, port: int = 8765) -> ThreadingHTTPServer:
                 self._json(200, state.snapshot())
             elif path == "/api/agent":
                 self._json(200, state.agent_status())
+            elif path == "/api/documents":
+                self._json(200, state.documents())
             else:
                 self._json(404, {"error": "Unknown endpoint"})
 

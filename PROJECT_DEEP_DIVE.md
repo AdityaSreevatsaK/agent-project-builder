@@ -233,7 +233,7 @@ Installed commands:
 
 ### 4.2 Generation algorithm and invariants
 
-In `generator.generate(name, *, output_dir, template, provider, model, provider_settings)`:
+In `generator.generate(name, *, output_dir, template, provider, model, provider_settings, rag_settings, corpus)`:
 
 1. Validate `name` using the lowercase kebab-case expression `^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`. No slash, whitespace, path traversal or arbitrary filename character is permitted. Reserved Windows device names are rejected on every platform.
 2. Resolve the requested `TemplateSpec` using `registry.get_template`. Unknown names are rejected.
@@ -245,6 +245,8 @@ In `generator.generate(name, *, output_dir, template, provider, model, provider_
 8. Convert template file/directory names prefixed `_dot_` to hidden output names: e.g. `_dot_env.example` → `.env.example`, `_dot_gitignore` → `.gitignore`, `_dot_github` → `.github`.
 9. Write `.aet-template.json` with `{"schema_version": 1, "template": "<registered-template>"}`.
 10. Publish the staged project atomically without replacing an existing target. On Linux, use `renameat2(RENAME_NOREPLACE)`; on Windows, use non-replacing `os.rename` semantics. An unsupported libc/filesystem/platform fails closed rather than risking a replacement; temporary staging files are cleaned up on exit.
+
+`rag_settings` and `corpus` are optional and accepted for RAG templates only; other templates raise `GenerationError`. They are applied in staging, before publication: see [section 8.6](#86-studio-documents-and-top-k).
 
 **Interpretation:** Stage-and-publish prevents readers seeing a partially generated final project on supported local filesystems, even if another process claims an empty destination at the last moment. Linux must expose a working `renameat2` and support `RENAME_NOREPLACE`; Windows uses its native no-replace rename. Other platforms fail closed until their atomic semantics are explicitly implemented and tested. This does not certify distributed/network filesystem atomicity or protect against hostile modifications to parent directories. `_copy_template` assumes trusted bundled UTF-8 text templates, not arbitrary third-party downloads. See [the 14 November publication-race audit](docs/testing/atomic-publication-docker-2026-11-14.md).
 
@@ -691,7 +693,9 @@ Studio and `agentkit build` can set `AET_TOP_K` (1 to 5) and add local documents
 - Passages are written to `data/documents.jsonl`, and the generated `.env.example` points `AET_KNOWLEDGE_PATH` at that file. The sample `data/knowledge.jsonl` stays unchanged because the generated tests use it.
 - The Studio managed mock agent answers from the uploaded documents. This shows that retrieval works; it is not evidence of live-model answer quality.
 - The browser checks files before uploading, but the server's checks are the trust boundary. Uploading or removing documents invalidates a reviewed plan.
-- The generated project contains the document text. Review it before committing or sharing the project.
+- Studio holds the documents in memory until they are removed or replaced, or Studio closes. The authenticated `GET /api/documents` returns their names, sizes, passage count and hash, so a reloaded page can show and remove them. It never returns their text.
+- The document text stays in the project folder. The generated `.gitignore` and `.dockerignore` exclude `data/documents.jsonl`, so by default it is neither committed nor copied into a Docker image.
+- Studio passes the settings to its own checks and managed agent. Anyone running the project by hand must copy `.env.example` to `.env` first.
 
 ---
 

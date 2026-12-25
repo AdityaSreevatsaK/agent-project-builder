@@ -33,7 +33,11 @@ The browser checks file count, type, size and encoding before uploading, and Stu
 
 The documents are written to data/documents.jsonl in the new project, and .env.example points AET_KNOWLEDGE_PATH at that file and sets AET_TOP_K. The sample data/knowledge.jsonl stays, because the generated tests use it. The managed mock agent answers from your documents by quoting the best-matching passage; this tests retrieval, not the quality of a live model's answers.
 
-**Privacy:** Studio holds the documents in memory only, until they are written to the project. Removing or replacing them, or closing Studio, discards that copy; reloading the page only clears the selection. Document text and names are never added to the job journal, the plan or an exported configuration. The generated project does contain your document text, so check data/documents.jsonl before you commit or share the project. Do not add secrets or confidential text.
+Studio's checks and its managed mock agent apply these settings automatically. If you run the project yourself, copy .env.example to .env first. Without that file, the app uses its defaults and the sample documents.
+
+**Privacy:** Studio holds the documents in memory, and keeps them after generation so that you can build another project with them. After a page reload, Studio still lists them and you can still remove them. Removing or replacing them, or closing Studio, discards that copy. Document text and names are never added to the job journal, the plan or an exported configuration.
+
+The generated project keeps your document text in data/documents.jsonl, inside the project folder. The project's .gitignore and .dockerignore exclude that file by default, so Git does not commit it and a Docker image built from the project does not contain it. A copy or archive of the whole folder does contain it. Do not add secrets or confidential text.
 
 The command-line equivalent reads the documents from a directory. Add --execute to generate:
 
@@ -59,7 +63,7 @@ Add --execute to authorise the plan and package downloads. Without --provision t
 | Interpreter rejected | Use a trusted absolute Python 3.11/3.12 executable; verify venv/ensurepip and relaunch. |
 | Plan rejected | Check template/provider compatibility, reserved names, destination existence and allowlisted example fields; review again. |
 | Documents rejected | Read the message: check the file type, UTF-8 encoding and the limits under RAG settings. Split or shorten large documents. |
-| Plan rejected after uploading documents | Studio may have restarted or received newer documents from another tab. Choose the files again and review. |
+| Plan rejected after uploading documents | Studio may have restarted or received newer documents from another tab. Reload the page to see the documents it holds, choose files again if needed, and review. |
 | Installation or test stage fails | Inspect retained project locally, rerun the failed stage in its .venv, or choose a fresh name. No automatic destructive retry. |
 | Journal interrupted / agent cannot start after restart | Inspect retained project/processes; journal is status only. Build a fresh verified mock project to use managed testing. |
 | No cloud agent launch | Expected: cloud/Ollama source generation only. Follow generated README for separately authorised manual setup. |
@@ -85,4 +89,4 @@ The standard branch CI retains its existing four-platform test matrix. The Pytho
 
 ## Outstanding milestones
 
-Configuration import accepts the exported version-1 JSON (with optional Ollama model, provider settings and RAG top-k) and still requires fresh plan review and approval. Uploaded documents are never part of that file, so choose them again after importing. Automatic resume, wider interpreter discovery (including Windows launcher registry), configurable tools, structured output, deployment profiles, broader browser coverage, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.
+Configuration import accepts the exported version-1 JSON (with optional Ollama model, provider settings and RAG top-k) and still requires fresh plan review and approval. Uploaded documents are never part of that file: an imported configuration uses the documents Studio currently holds, or the samples if it holds none. Automatic resume, wider interpreter discovery (including Windows launcher registry), configurable tools, structured output, deployment profiles, broader browser coverage, independent trials and production acceptance (issue #50) remain separate gates. See the existing developer trial and release documentation for evidence requirements.
