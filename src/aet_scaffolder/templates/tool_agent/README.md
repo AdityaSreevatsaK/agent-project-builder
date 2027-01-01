@@ -53,6 +53,10 @@ If Ollama is offline or the model is missing, ordinary prompts return HTTP 503 w
 
 New projects include `app/foundation.py` with a server-issued `X-Request-ID` and one JSON request log per request. Logs include only request method, fixed route category, status code and duration. **Prompts, generated answers, auth headers, query strings, client addresses, exception strings and unknown URL paths are not logged.** Use `AET_LOG_LEVEL` in `.env` to select DEBUG, INFO, WARNING or ERROR (default INFO).
 
+Uvicorn's own access log is switched off for every start command, because it records client addresses and query strings. Its debug output is off for the same reason. If you mount this app in a larger one, this also applies to the other routes in that process.
+
+Invalid input returns HTTP 422 with the affected field and the reason, never the submitted text or unknown field names. Request bodies over 64 KiB return HTTP 413 without being read in full. If you allow longer questions, raise `_MAX_BODY_BYTES` in `app/foundation.py` as well.
+
 `GET /health` verifies process liveness. `GET /ready` verifies local settings and applicable corpus files for every provider, without billable calls. `GET /provider-status` reports the selected provider and `connectivity: not_checked`; readiness does not certify credentials or cloud availability.
 
 A generated `.github/workflows/ci.yml` runs offline tests on Python 3.12. A non-root Docker reference is included, with `.dockerignore` excluding environment files and local build artifacts:

@@ -15,13 +15,15 @@
 
 `GET /health` is liveness. `GET /ready` validates local configuration and, for RAG, the tenant corpora. A 200 response does **not** mean the cloud provider can be reached. `GET /provider-status` reports `{"provider":"...","connectivity":"not_checked"}`; it makes no paid inference request. Provider availability requires separately authorised tests.
 
-Request logs contain server-generated IDs, fixed route names, status and duration, but no bodies, credentials, exception messages or arbitrary paths. Set `AET_OPERATOR_STACK_FRAMES=1` only on a protected operator log channel to include sanitised frame metadata without SDK exception messages.
+Request logs contain server-generated IDs, fixed route names, status and duration, but no bodies, credentials, query strings, client addresses, exception messages or arbitrary paths. Uvicorn's own access log is switched off, because it records client addresses and query strings; if you need those, collect them at the ingress. Set `AET_OPERATOR_STACK_FRAMES=1` only on a protected operator log channel to include sanitised frame metadata without SDK exception messages.
 
 ## Enforcement and existing projects
 
 Requests are classified by the route that the application's router selects, not by the URL text. The same authentication, limits and local-profile remote-client check therefore apply with no prefix, with an ASGI root path and when the app is mounted in a parent application. Inference handlers also depend on `require_security_decision` and return 503 if no decision was recorded for the request. Add that dependency to any inference route you create, and add the route's path to `_PROTECTED_PATHS`.
 
 Generated projects are standalone copies and do not update themselves. Projects generated before this change should adopt the current `app/foundation.py`, and add the `require_security_decision` dependency to their `/invoke` or `/ask` handler in `app/main.py`.
+
+Request bodies over 64 KiB are rejected with 413. This happens after authentication, so a request without a valid token gets 401, and a rejected request counts towards the tenant's limits.
 
 ## Limits and threat model
 

@@ -23,9 +23,12 @@ from time import monotonic, perf_counter
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic_settings import DotEnvSettingsSource
+from starlette.datastructures import Headers
 from starlette.routing import Match
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _LOGGER = logging.getLogger("aet.request")
 if not _LOGGER.handlers:
@@ -43,6 +46,10 @@ _SECURITY_SETTINGS = (
     "AET_MAX_CONCURRENT", "AET_MAX_TENANT_CONCURRENT",
     "AET_TENANT_DAILY_REQUEST_LIMIT", "AET_GLOBAL_DAILY_REQUEST_LIMIT",
 )
+# The longest permitted question (4000 characters) needs up to 48,000 bytes when
+# every character is JSON-escaped. Raise this if you accept longer questions.
+_MAX_BODY_BYTES = 64 * 1024
+_BODY_TOO_LARGE = "Request body too large"
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _TENANT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _LOCK = Lock()
@@ -268,8 +275,85 @@ async def require_security_decision(request: Request) -> str | None:
     return decision.tenant_id
 
 
+def _omits_client_details(record: logging.LogRecord) -> bool:
+    """Drop uvicorn records that hold client addresses or full URLs.
+
+    These are its access log, its WebSocket request lines and its debug output.
+    """
+    return not (
+        record.name == "uvicorn.access" or record.levelno <= logging.DEBUG
+        or str(record.msg).startswith('%s - "WebSocket')
+    )
+
+
+def _silence_server_request_lines() -> None:
+    # Filters, unlike levels and handlers, survive uvicorn's own logging setup,
+    # so this holds for every start command, with or without --no-access-log.
+    for name in ("uvicorn.access", "uvicorn.error", "uvicorn.asgi"):
+        logging.getLogger(name).addFilter(_omits_client_details)
+
+
+class _BodyLimit:
+    """Refuse an oversized body before it is held in memory.
+
+    Bytes are counted as they arrive, because Content-Length can be absent or wrong.
+    This runs inside ``request_foundation``, so refusals are authenticated, logged
+    and release their concurrency slot like any other response.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        try:
+            declared = int(Headers(scope=scope).get("content-length", "0"))
+        except ValueError:
+            declared = 0
+        if declared > _MAX_BODY_BYTES:
+            refusal = JSONResponse(status_code=413, content={"detail": _BODY_TOO_LARGE})
+            await refusal(scope, receive, send)
+            return
+        received = 0
+
+        async def limited_receive() -> Message:
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > _MAX_BODY_BYTES:
+                    # FastAPI re-raises this while reading a body, and replies with 413.
+                    raise HTTPException(status_code=413, detail=_BODY_TOO_LARGE)
+            return message
+
+        await self.app(scope, limited_receive, send)
+
+
+async def _invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Name the invalid field without repeating anything that the client sent.
+
+    FastAPI's default reply echoes the input, and cannot encode NaN or lone surrogates.
+    """
+    details = []
+    for error in exc.errors():
+        location = tuple(error["loc"])
+        if error["type"] == "extra_forbidden":
+            location = location[:-1]  # The client chose this name.
+        # Anything deeper than a top-level field can be a key that the client chose.
+        detail = {"type": error["type"], "loc": location[:2], "msg": error["msg"]}
+        if detail not in details:  # Many unknown fields must not make a large reply.
+            details.append(detail)
+    return JSONResponse(status_code=422, content={"detail": details})
+
+
 def install_foundations(app: FastAPI) -> None:
-    """Add sanitised logging, local-only live access and opt-in tenant controls."""
+    """Add sanitised logs and errors, a body limit, local-only live access and tenant controls."""
+    _silence_server_request_lines()
+    app.exception_handler(RequestValidationError)(_invalid_request)
+    # Added first, so that it runs inside the request_foundation middleware.
+    app.add_middleware(_BodyLimit)
 
     @app.middleware("http")
     async def request_foundation(request: Request, call_next):

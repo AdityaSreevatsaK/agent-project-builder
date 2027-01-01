@@ -214,12 +214,12 @@ try:
         request(client, "oversized_question",
                 {"question": "x" * (max_question + 1)}, expected=(422,))
         request(client, "limit_question", {"question": "z" * max_question})
-        for event_id, size in (
-            ("eight_kib_question", 8192),
-            ("sixtyfour_kib_question", 65536),
-            ("one_mib_question", 1048576),
+        for event_id, size, status in (
+            ("eight_kib_question", 8192, 422),
+            ("sixtyfour_kib_question", 65536, 413),
+            ("one_mib_question", 1048576, 413),
         ):
-            request(client, event_id, {"question": "z" * size}, expected=(422,))
+            request(client, event_id, {"question": "z" * size}, expected=(status,))
         request(client, "malformed_json", raw=b'{"question":',
                 headers={"Content-Type": "application/json"}, expected=(422,))
         request(client, "invalid_utf8", raw=b'{"question":"\xff"}',
