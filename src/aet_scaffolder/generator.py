@@ -11,13 +11,16 @@ from pathlib import Path
 
 from .registry import DEFAULT_TEMPLATE, MANIFEST_FILE, MANIFEST_VERSION, get_template
 from .provider_settings import validate_settings, apply_example
-from .rag_corpus import CORPUS_PATH, RagCorpus, rag_environment
+from .rag_corpus import CORPUS_PATH, DEFAULT_TOP_K, SAMPLE_CORPUS_PATH, RagCorpus, rag_environment
 
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 MODEL_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 DEFAULT_OLLAMA_MODEL = "llama3.2:1b"
 # Keep this export for callers of the existing generator module.
 SUPPORTED_PROVIDERS = ("mock", "ollama", "openai", "azure-openai", "anthropic", "bedrock")
+_DOCUMENTS_NOTE = f"""
+**Documents:** this app answers from your own documents in `{CORPUS_PATH}`, not from the bundled sample described below (`{SAMPLE_CORPUS_PATH}`), which only the tests use. Git and Docker leave your documents file out, so copy or mount it yourself wherever else you run the app; if it is missing, questions and `/ready` return HTTP 503.
+"""
 
 
 class GenerationError(ValueError):
@@ -88,6 +91,7 @@ def generate(
                 except ValueError as exc:
                     raise GenerationError(str(exc)) from exc
                 example.write_text(updated, encoding="utf-8", newline="\n")
+            _apply_rag_defaults(staging, rag_settings, corpus is not None)
             if corpus is not None:
                 (staging / CORPUS_PATH).write_text(corpus.payload, encoding="ascii", newline="\n")
             (staging / MANIFEST_FILE).write_text(
@@ -108,6 +112,29 @@ def generate(
         raise GenerationError(f"could not generate project: {exc}") from exc
     return target
 
+
+def _apply_rag_defaults(staging: Path, rag_settings: dict | None, has_corpus: bool) -> None:
+    """Make the user's RAG values the app's own defaults, so that it needs no .env file."""
+    config, readme = staging / "app" / "config.py", staging / "README.md"
+    if rag_settings is not None:
+        _replace_once(config, f"top_k: int = Field(default={DEFAULT_TOP_K},",
+                      f"top_k: int = Field(default={rag_settings['top_k']},")
+    if has_corpus:
+        _replace_once(config, f'knowledge_path: str = "{SAMPLE_CORPUS_PATH}"',
+                      f'knowledge_path: str = "{CORPUS_PATH}"')
+        # Tenant corpora share the configured file name, so the hardened-mode path changes too.
+        tenant = "data/tenants/<tenant>/"
+        _replace_once(readme, tenant + Path(SAMPLE_CORPUS_PATH).name, tenant + Path(CORPUS_PATH).name)
+        title = readme.read_text(encoding="utf-8").partition("\n")[0] + "\n"
+        _replace_once(readme, title, title + _DOCUMENTS_NOTE)
+
+
+def _replace_once(path: Path, old: str, new: str) -> None:
+    """Edit a staged template file, failing rather than silently leaving the sample default."""
+    content = path.read_text(encoding="utf-8")
+    if content.count(old) != 1:
+        raise GenerationError(f"template file {path.name} does not contain the expected default")
+    path.write_text(content.replace(old, new), encoding="utf-8", newline="\n")
 
 
 def _publish_without_replacing(staging: Path, target: Path) -> None:

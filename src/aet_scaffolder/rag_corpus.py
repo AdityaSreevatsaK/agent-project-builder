@@ -17,6 +17,7 @@ from pathlib import Path, PurePosixPath
 
 MIN_TOP_K, MAX_TOP_K, DEFAULT_TOP_K = 1, 5, 2
 CORPUS_PATH = "data/documents.jsonl"
+SAMPLE_CORPUS_PATH = "data/knowledge.jsonl"
 EXTENSIONS = (".md", ".txt")
 MAX_FILES = 30
 MAX_FILE_BYTES = 200_000

@@ -19,7 +19,7 @@ from .interpreters import InterpreterCatalogue
 from .registry import get_template
 from .provider_settings import validate_settings
 from .processes import StageCancelled, run_owned
-from .rag_corpus import DEFAULT_TOP_K, RagCorpus, rag_environment, validate_rag_settings
+from .rag_corpus import DEFAULT_TOP_K, SAMPLE_CORPUS_PATH, RagCorpus, validate_rag_settings
 from .validator import validate_project
 
 STAGES = ("generate", "doctor", "environment", "install", "pip-check", "tests", "http-smoke")
@@ -110,22 +110,17 @@ def _child_environment() -> dict[str, str]:
                "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "LANG", "LC_ALL"}
     result = {key: value for key, value in os.environ.items() if key.upper() in allowed}
     result.update(AET_PROVIDER="mock", AET_SECURITY_MODE="local",
-                  AET_KNOWLEDGE_PATH="data/knowledge.jsonl", PYTHONNOUSERSITE="1",
-                  PYTHONUTF8="1", PIP_CONFIG_FILE=os.devnull, PIP_DISABLE_PIP_VERSION_CHECK="1")
+                  PYTHONNOUSERSITE="1", PYTHONUTF8="1", PIP_CONFIG_FILE=os.devnull,
+                  PIP_DISABLE_PIP_VERSION_CHECK="1")
     return result
 
 
-def _custom_rag_environment(config: dict) -> dict[str, str]:
-    """Variables for a planned project's own RAG values; empty when it has none."""
-    return rag_environment(config.get("rag_settings"), "documents" in config)
-
-
 def _run(args: list[str], project: Path, stage: str, timeout: int,
-         cancelled: Callable[[], bool], *, extra_env: dict[str, str] | None = None) -> None:
+         cancelled: Callable[[], bool]) -> None:
     # No arbitrary browser-supplied commands or inherited cloud credentials.
     # Suppress raw child output: it can contain sensitive local information.
     try:
-        result = run_owned(args, cwd=project, env={**_child_environment(), **(extra_env or {})},
+        result = run_owned(args, cwd=project, env=_child_environment(),
                            timeout=timeout, cancelled=cancelled)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"{stage} timed out; inspect the project locally") from exc
@@ -169,11 +164,15 @@ try:
     with opener.open(request, timeout=10) as response:
         assert response.status == 200
         data = json.load(response)
-    if len(sys.argv) > 2:
+    if rag:
+        # No setting is passed in, so these are the app's own defaults.
+        from app.config import get_settings
+        settings, top_k = get_settings(), int(sys.argv[3])
+        assert (settings.knowledge_path, settings.top_k) == (sys.argv[2], top_k)
+        assert len(data["source_ids"]) <= top_k
         # The user's own documents need not answer the sample question.
-        assert len(data["source_ids"]) <= int(sys.argv[2])
-    elif rag:
-        assert "returns" in data["source_ids"] and "30 days" in data["answer"]
+        if sys.argv[2] == "data/knowledge.jsonl":
+            assert "returns" in data["source_ids"] and "30 days" in data["answer"]
     else:
         assert data["tool_used"] and "shipped" in data["answer"].lower()
 finally:
@@ -228,10 +227,10 @@ def execute(workspace: Workspace, plan: dict, emit: Callable[[dict], None],
                 _run([str(interpreter), "-m", "pytest", "-q"], project, stage, 420, cancelled)
             elif stage == "http-smoke":
                 probe = [str(interpreter), "-c", _HTTP_PROBE, config["template"]]
+                if plan["rag"] is not None:
+                    path = plan["rag"]["corpus"]["path"] if corpus is not None else SAMPLE_CORPUS_PATH
+                    probe += [path, str(plan["rag"]["top_k"])]
                 _run(probe, project, stage, 60, cancelled)
-                custom = _custom_rag_environment(config)
-                if custom:
-                    _run([*probe, str(plan["rag"]["top_k"])], project, stage, 60, cancelled, extra_env=custom)
             else:
                 raise ValueError("Unknown execution stage")
         except StageCancelled:

@@ -1,10 +1,10 @@
 # Agent Project Builder: current state and maintenance checkpoint
 
-**Updated 25 December 2026** for the changes listed in the next section and the statements below that cite #77; the rest was **observed 20 December 2026**. Source baseline for that observation: [master after PR #67](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/2ebb4d85a5f7d58795684b288d7a2fe02a137682). This is a dated observation, not a live status service. Refresh Git, PR, CI and release state using [AGENTS.md](../AGENTS.md) before work. The 20 December review used remote GitHub source and history; no local checkout or target deployment access.
+**Updated 1 January 2027** for #81, #82 and the documents default; **updated 25 December 2026** for the other changes listed in the next section and the statements below that cite #77; the rest was **observed 20 December 2026**. Source baseline for that observation: [master after PR #67](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/commit/2ebb4d85a5f7d58795684b288d7a2fe02a137682). This is a dated observation, not a live status service. Refresh Git, PR, CI and release state using [AGENTS.md](../AGENTS.md) before work. The 20 December review used remote GitHub source and history; no local checkout or target deployment access.
 
-## Update: 24 and 25 December 2026
+## Update: 24 December 2026 to 1 January 2027
 
-Baseline for this update: master at [7781d38](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/7781d38ff3025937aae68cb5883400c9a834a420). The changes below are **merged only**. No release, deployment or live-provider check was made or verified as part of this update.
+Baseline for this update: master at [3abe3b2](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/3abe3b2ba9b6b7f39051ad4d4e05b9a7dce31561). The changes below are **merged only**. No release, deployment or live-provider check was made or verified as part of this update.
 
 | Change | Merged as | Post-merge CI |
 | --- | --- | --- |
@@ -20,8 +20,10 @@ Baseline for this update: master at [7781d38](https://github.com/AdityaSreevatsa
 | [#78](https://github.com/AdityaSreevatsaK/agent-project-builder/pull/78): Studio RAG settings and document ingestion recorded as merged (documentation only) | [feab9f8](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/feab9f8fdfea03c9294e520717215318c5b4bd0e) | [Run 51752536679](https://github.com/AdityaSreevatsaK/agent-project-builder/actions/runs/51752536679): passed |
 | [#79](https://github.com/AdityaSreevatsaK/agent-project-builder/pull/79): product renamed to Agent Project Builder in documentation and displayed text | [1d89eae](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/1d89eae30c7245e5c1fee931a4998e76f56e79ee) | [Run 51759154210](https://github.com/AdityaSreevatsaK/agent-project-builder/actions/runs/51759154210): passed |
 | [#80](https://github.com/AdityaSreevatsaK/agent-project-builder/pull/80): release evidence consolidated and wording simplified (documentation only) | [7781d38](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/7781d38ff3025937aae68cb5883400c9a834a420) | [Run 51762053699](https://github.com/AdityaSreevatsaK/agent-project-builder/actions/runs/51762053699): all five jobs passed |
+| [#81](https://github.com/AdityaSreevatsaK/agent-project-builder/pull/81): references updated for the repository rename (documentation only) | [05914f1](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/05914f13656cfa3ddd99c9302be265439b46169f) | [Run 51782670002](https://github.com/AdityaSreevatsaK/agent-project-builder/actions/runs/51782670002): all five jobs passed |
+| [#82](https://github.com/AdityaSreevatsaK/agent-project-builder/pull/82): TruffleHog secret scanner updated to 3.101.0 | [3abe3b2](https://github.com/AdityaSreevatsaK/agent-project-builder/commit/3abe3b2ba9b6b7f39051ad4d4e05b9a7dce31561) | [Run 52816569405](https://github.com/AdityaSreevatsaK/agent-project-builder/actions/runs/52816569405): all five jobs passed |
 
-**Existing generated projects do not update themselves.** For #72, adopt the current `app/foundation.py` and add the `require_security_decision` dependency to the inference handler in `app/main.py`; see [existing projects](security/hardened-profile.md#enforcement-and-existing-projects). For #71 and #75, LlamaIndex RAG projects also need the current `app/retrieval.py`.
+**Existing generated projects do not update themselves.** For #72, adopt the current `app/foundation.py` and add the `require_security_decision` dependency to the inference handler in `app/main.py`; see [existing projects](security/hardened-profile.md#enforcement-and-existing-projects). For #71 and #75, LlamaIndex RAG projects also need the current `app/retrieval.py`. RAG projects built with your own documents before the documents default changed still start with the sample: set `AET_KNOWLEDGE_PATH=data/documents.jsonl`, and `AET_TOP_K` to your chosen number, in the environment or in `.env`.
 
 **RAG settings and documents (#77):** for `langgraph-rag` and `llamaindex-rag`, Studio and `agentkit build` can set the number of passages retrieved per question (top-k, 1 to 5) and use your own `.md` or `.txt` files. The [pull request CI](https://github.com/AdityaSreevatsaK/agentic-engineering-toolkit/actions/runs/51745987947) ran the Chromium workflow on Linux and Windows with Python 3.12, including two managed builds and an answer from an uploaded document. Limits, with details in the [Studio guide](studio/README.md#rag-settings-and-your-own-documents):
 
@@ -29,7 +31,7 @@ Baseline for this update: master at [7781d38](https://github.com/AdityaSreevatsa
 - **Size:** at most 200 passages of up to 600 characters, which is about 120 KB of ordinary text across all files.
 - **Search:** matches only the letters a-z and the digits 0-9, so questions in other scripts find nothing.
 - **Storage:** Studio holds the documents in memory until they are removed or replaced, or Studio closes. The generated project keeps their text in `data/documents.jsonl`, which its `.gitignore` and `.dockerignore` exclude by default. A copy of the whole folder still contains it.
-- **Running a project by hand:** copy `.env.example` to `.env` first. Otherwise the app uses its defaults and the sample documents.
+- **Running a project by hand:** projects generated since the documents default changed (1 January 2027) use your documents and top-k by default, without a `.env`; `AET_KNOWLEDGE_PATH` and `AET_TOP_K` override them. If the documents file is missing, the app returns HTTP 503 instead of using the sample.
 
 **Product renamed (25 December 2026):** Agentic Engineering Toolkit (AET) is now **Agent Project Builder**. Only the wording changed; see [ADR-0019](decisions/0019-agent-project-builder-name.md).
 

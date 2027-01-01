@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from aet_scaffolder import lifecycle, managed_agent
+from aet_scaffolder import generator, lifecycle, managed_agent
 from aet_scaffolder.cli import main
 from aet_scaffolder.generator import GenerationError, generate
 from aet_scaffolder.lifecycle import Workspace, execute, make_plan
@@ -125,7 +125,26 @@ def test_cli_builds_custom_corpus_and_keeps_sample(tmp_path, capsys, template):
     before = (baseline / ".env.example").read_text(encoding="utf-8").splitlines()
     after = (project / ".env.example").read_text(encoding="utf-8").splitlines()
     assert set(after) - set(before) == {"AET_TOP_K=4", "AET_KNOWLEDGE_PATH=data/documents.jsonl"}
+    # The app's own defaults change; nothing else in it does.
+    def app_files(root):
+        return {path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
+                for path in root.rglob("*") if path.is_file() and not path.name.startswith(".env")}
+
+    plain, custom = app_files(baseline), app_files(project)
+    expected = plain["app/config.py"].replace('"data/knowledge.jsonl"', '"data/documents.jsonl"')
+    assert custom["app/config.py"] == expected.replace("top_k: int = Field(default=2,", "top_k: int = Field(default=4,")
+    assert "your own documents in `data/documents.jsonl`" in custom["README.md"]
+    assert "data/tenants/<tenant>/documents.jsonl" in custom["README.md"]
+    assert {name for name in custom if custom[name].replace("rag-demo", "baseline").replace("rag_demo", "baseline")
+            != plain.get(name)} == {"app/config.py", "README.md", "data/documents.jsonl"}
     assert validate_project(project).ok
+
+
+def test_generation_fails_when_a_template_default_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(generator, "SAMPLE_CORPUS_PATH", "data/renamed.jsonl")
+    with pytest.raises(GenerationError, match="config.py does not contain the expected default"):
+        generate("rag-demo", output_dir=tmp_path, template="langgraph-rag", corpus=CORPUS)
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_generate_rejects_rag_inputs_for_other_templates(tmp_path):
@@ -172,11 +191,11 @@ def test_corpus_change_invalidates_approval_without_persisting_documents(tmp_pat
         state.set_documents([])
 
 
-def test_only_custom_probe_and_agent_use_the_custom_environment(tmp_path, monkeypatch):
+def test_checks_and_agent_rely_on_the_generated_defaults(tmp_path, monkeypatch):
     launches = []
 
     def record(args, *, cwd, env, timeout, cancelled):
-        launches.append((args, env["AET_KNOWLEDGE_PATH"], env.get("AET_TOP_K")))
+        launches.append((args, {"AET_KNOWLEDGE_PATH", "AET_TOP_K"} & set(env)))
         return 0
 
     monkeypatch.setattr(lifecycle, "run_owned", record)
@@ -186,9 +205,7 @@ def test_only_custom_probe_and_agent_use_the_custom_environment(tmp_path, monkey
     plan = make_plan(workspace, config(provision=True, documents=corpus.sha256, rag_settings={"top_k": 3}),
                      corpus=corpus)
     assert execute(workspace, plan, lambda _: None, corpus=corpus) == "passed"
-    sample, custom = ("data/knowledge.jsonl", None), ("data/documents.jsonl", "3")
-    assert [launch[1:] for launch in launches] == [sample] * 5 + [custom]
-    assert launches[-1][0] == [*launches[-2][0], "3"]
+    assert launches[-1][0][-3:] == ["langgraph-rag", "data/documents.jsonl", "3"]
 
     project = tmp_path / "rag-demo"
     interpreter = project / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
@@ -196,4 +213,4 @@ def test_only_custom_probe_and_agent_use_the_custom_environment(tmp_path, monkey
     interpreter.touch()
     stat = project.stat()
     ManagedAgent(workspace, plan, (stat.st_dev, stat.st_ino)).thread.join(10)
-    assert launches[-1][1:] == custom
+    assert len(launches) == 6 and not any(settings for _, settings in launches)

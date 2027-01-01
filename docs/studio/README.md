@@ -34,13 +34,15 @@ The browser checks file count, type, size and encoding before uploading, and Stu
 
 Search matches only the letters a-z and the digits 0-9, so questions in other scripts find nothing, and text written without spaces can be rejected as one overlong word.
 
-The documents are written to data/documents.jsonl in the new project, and .env.example points AET_KNOWLEDGE_PATH at that file and sets AET_TOP_K. The sample data/knowledge.jsonl stays, because the generated tests use it. The managed mock agent answers from your documents by quoting the best-matching passage; this tests retrieval, not the quality of a live model's answers.
+The documents are written to data/documents.jsonl in the new project. That file and the chosen top-k become the app's own defaults, so the app uses them as soon as it starts, without a .env file. Set AET_KNOWLEDGE_PATH or AET_TOP_K to override them. The sample data/knowledge.jsonl stays, because the generated tests use it. The managed mock agent answers from your documents by quoting the best-matching passage; this tests retrieval, not the quality of a live model's answers.
 
-Studio's checks and its managed mock agent apply these settings automatically. If you run the project yourself, copy .env.example to .env first. Without that file, the app uses its defaults and the sample documents.
+If the documents file is missing or unreadable, questions and /ready return HTTP 503; the app never falls back to the sample. In hardened mode, each tenant's file has the same name as the configured one: `data/tenants/<tenant>/documents.jsonl` for these projects.
+
+Projects built with documents before 1 January 2027 may not have these defaults: if `app/config.py` names data/knowledge.jsonl, they still start with the sample documents. They do not update themselves. In such a project, set AET_KNOWLEDGE_PATH=data/documents.jsonl, and AET_TOP_K to your chosen number, in the environment or in .env.
 
 **Privacy:** Studio holds the documents in memory, and keeps them after generation so that you can build another project with them. After a page reload, Studio still lists them and you can still remove them. Removing or replacing them, or closing Studio, discards that copy. Document text and names are never added to the job journal, the plan or an exported configuration.
 
-The generated project keeps your document text in data/documents.jsonl, inside the project folder. The project's .gitignore and .dockerignore exclude that file by default, so Git does not commit it and a Docker image built from the project does not contain it. A copy or archive of the whole folder does contain it. Do not add secrets or confidential text.
+The generated project keeps your document text in data/documents.jsonl, inside the project folder. The project's .gitignore and .dockerignore exclude that file by default, so Git does not commit it and a Docker image built from the project does not contain it: copy or mount the file wherever else you run the app. A copy or archive of the whole folder does contain it. Do not add secrets or confidential text.
 
 The command-line equivalent reads the documents from a directory. Add --execute to generate:
 
