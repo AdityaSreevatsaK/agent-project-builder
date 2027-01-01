@@ -692,12 +692,12 @@ To apply a newly created corpus, set `AET_KNOWLEDGE_PATH` to that file, keeping 
 Studio and `agentkit build` can set `AET_TOP_K` (1 to 5) and add local documents when they generate **either** RAG template, with any provider. This happens at generation time and is separate from the generated `app.ingest` command.
 
 - The limits match section 8.5: 1 to 30 UTF-8 `.md` or `.txt` files of up to 200,000 bytes each, 600-character passages, and at most 200 passages and 1 MB in total. Studio also limits an upload request to 2,000,000 bytes.
-- Passages are written to `data/documents.jsonl`, and the generated `.env.example` points `AET_KNOWLEDGE_PATH` at that file. The sample `data/knowledge.jsonl` stays unchanged because the generated tests use it.
+- Passages are written to `data/documents.jsonl`. The generator writes that path and the chosen top-k into the generated `app/config.py` as defaults, so no `.env` is needed; `AET_KNOWLEDGE_PATH` and `AET_TOP_K` still override them. The sample `data/knowledge.jsonl` stays unchanged because the generated tests select it in `tests/conftest.py`.
 - The Studio managed mock agent answers from the uploaded documents. This shows that retrieval works; it is not evidence of live-model answer quality.
 - The browser checks files before uploading, but the server's checks are the trust boundary. Uploading or removing documents invalidates a reviewed plan.
 - Studio holds the documents in memory until they are removed or replaced, or Studio closes. The authenticated `GET /api/documents` returns their names, sizes, passage count and hash, so a reloaded page can show and remove them. It never returns their text.
-- The document text stays in the project folder. The generated `.gitignore` and `.dockerignore` exclude `data/documents.jsonl`, so by default it is neither committed nor copied into a Docker image.
-- Studio passes the settings to its own checks and managed agent. Anyone running the project by hand must copy `.env.example` to `.env` first.
+- The document text stays in the project folder. The generated `.gitignore` and `.dockerignore` exclude `data/documents.jsonl`, so by default it is neither committed nor copied into a Docker image. Without it, questions and `/ready` return HTTP 503.
+- Studio's checks and managed agent start the app without these settings, so they test the same defaults as a project run by hand.
 
 ---
 

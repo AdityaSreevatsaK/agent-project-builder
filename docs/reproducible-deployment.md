@@ -17,7 +17,7 @@ The generated production Dockerfile defaults to `AET_SECURITY_MODE=hardened`. It
 Two further settings are needed at run time:
 
 - **Provider:** the image sets `AET_PROVIDER=mock`, whichever provider the project was generated with. Until you set `AET_PROVIDER` in the container environment, together with that provider's model settings and credentials, it returns mock answers. Installing a provider with `--extra` does not select it.
-- **Tenant corpora (RAG templates):** the generated `.dockerignore` keeps everything under `data/` out of the image except the synthetic `data/knowledge.jsonl`. Mount each tenant's corpus so that the container user (UID 10001) can read it. With the default `AET_KNOWLEDGE_PATH`, the location is `/srv/app/data/tenants/<tenant>/knowledge.jsonl`. If any configured tenant's corpus is missing, `/ready` returns 503. See [hardened profile](security/hardened-profile.md), step 3, for other paths.
+- **Tenant corpora (RAG templates):** the generated `.dockerignore` keeps everything under `data/` out of the image except the synthetic `data/knowledge.jsonl`. Mount each tenant's corpus so that the container user (UID 10001) can read it. With the default `AET_KNOWLEDGE_PATH`, the location is `/srv/app/data/tenants/<tenant>/knowledge.jsonl`, or `documents.jsonl` in the same directory for a project built with your own documents. If any configured tenant's corpus is missing, `/ready` returns 503. See [hardened profile](security/hardened-profile.md), step 3, for other paths.
 
 The compiler uses `--allow-unsafe` so build tools such as setuptools are included and hash-pinned when needed by the `--no-build-isolation` wheel build. Review all generated pins before deployment.
 
