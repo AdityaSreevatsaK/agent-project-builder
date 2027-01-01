@@ -1,4 +1,5 @@
 """Generated-app foundation tests: readiness, request IDs, and log privacy."""
+import asyncio
 import json
 import logging
 import re
@@ -7,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -171,3 +173,62 @@ def test_unexpected_exception_is_sanitised(audit):
     assert event["event"] == "request_failed"
     assert event["exception_type"] == "RuntimeError"
     assert event["route"] == "<unmatched>"
+
+
+@pytest.mark.parametrize("body", [
+    '{"question":NaN}',
+    '{"question":"aetcanary5e1d9c","aetcanary5e1d9c":NaN}',
+    '{"question":"aetcanary5e1d9c\\ud800"}',
+    '{"question":"' + "\\ud800" * 4001 + '"}',
+    '{"question":["aetcanary5e1d9c"]}',
+    '{"question":"aetcanary5e1d9c',
+], ids=["nan", "extra_nan", "lone_surrogate", "long_surrogates", "wrong_type", "truncated"])
+def test_invalid_input_is_refused_without_echoing_it(body):
+    response = client.post(
+        ENDPOINT, content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 422
+    assert CANARY not in response.text
+    for error in response.json()["detail"]:
+        assert set(error) == {"type", "loc", "msg"}
+
+
+@pytest.mark.parametrize("length, most_chunks", [
+    (None, 65), (b"1", 65), (b"invalid", 65), (b"1024000", 0),
+])
+def test_oversized_body_is_refused_before_it_is_read_in_full(length, most_chunks):
+    chunks, sent = [], []
+
+    async def receive():
+        chunks.append(None)
+        return {"type": "http.request", "body": b" " * 1024, "more_body": len(chunks) < 1000}
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {
+        "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+        "method": "POST", "scheme": "http", "path": ENDPOINT, "query_string": b"",
+        "headers": [] if length is None else [(b"content-length", length)],
+        "client": ("127.0.0.1", 50000), "server": ("127.0.0.1", 8000),
+    }
+    asyncio.run(app(scope, receive, send))
+    assert sent[0]["status"] == 413
+    assert b"".join(m.get("body", b"") for m in sent) == b'{"detail":"Request body too large"}'
+    assert len(chunks) <= most_chunks
+
+
+def test_uvicorn_request_lines_stay_off_after_its_logging_setup():
+    uvicorn.Config(app)  # Replaces the handlers and levels of uvicorn's loggers.
+    for name, level, message in (
+        ("uvicorn.access", logging.INFO, '%s - "GET %s HTTP/1.1" 200'),
+        ("uvicorn.error", logging.INFO, '%s - "WebSocket %s" 403'),
+        ("uvicorn.error", logging.DEBUG, "%s requested %s"),
+    ):
+        values = ("203.0.113.9:1", "/health?token=secret")
+        record = logging.LogRecord(name, level, "", 0, message, values, None)
+        assert not logging.getLogger(name).filter(record)
+    startup = logging.LogRecord(
+        "uvicorn.error", logging.INFO, "", 0, "Application startup complete.", (), None
+    )
+    assert logging.getLogger("uvicorn.error").filter(startup)

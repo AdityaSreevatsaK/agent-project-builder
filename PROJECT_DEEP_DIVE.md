@@ -588,6 +588,9 @@ Each generated `app/foundation.py` installs FastAPI middleware with:
 - One compact structured JSON log record with event, request ID, HTTP method, a **known route name or redacted placeholder**, status and duration.
 - A failed-request event for HTTP 5xx outcomes and an optional **exception class name only** for otherwise unhandled exceptions.
 - Sanitised unexpected 500 responses of the form `{"detail": "Internal server error"}`.
+- Filters that switch off uvicorn's access log, WebSocket request lines and debug output for every start command, because they hold client addresses and query strings.
+- A 64 KiB request-body limit (`_MAX_BODY_BYTES`), counted as the body arrives. Larger requests get 413, after the access checks.
+- HTTP 422 replies with only the error type, known field and reason, never the submitted input or unknown field names.
 - Access checks for `/invoke` and `/ask`, chosen by the route the router selects rather than the raw URL path, so root paths and parent mounts do not change them. The handlers depend on `require_security_decision` and refuse with 503 when the middleware recorded no decision.
 
 Never add prompt/answer text, question bodies, arbitrary URL paths, query strings, client IPs, request headers, raw exception messages, tracebacks, account identifiers or credentials to this routine. Existing redaction is intentional and security-tested.
@@ -600,7 +603,7 @@ Never add prompt/answer text, question bodies, arbitrary URL paths, query string
 - `POST /invoke`: tool or Strands template. Performs locally bounded request-body validation and runs the selected workflow.
 - `POST /ask`: RAG templates. Returns answer plus explicit source IDs.
 
-Request validation errors are rejected by FastAPI/Pydantic, usually HTTP 422 (some malformed input parsing can return 400). Local model/config/corpus failures typically surface as sanitised HTTP 503. Unhandled exceptions surface as sanitised 500. Do not reinterpret success/failure codes or response schemas without corresponding generated tests, Doctor updates where relevant, and a backwards-compatibility decision.
+Request validation errors are rejected by FastAPI/Pydantic, usually HTTP 422 (some malformed input parsing can return 400). Bodies over 64 KiB are rejected with 413. Local model/config/corpus failures typically surface as sanitised HTTP 503. Unhandled exceptions surface as sanitised 500. Do not reinterpret success/failure codes or response schemas without corresponding generated tests, Doctor updates where relevant, and a backwards-compatibility decision.
 
 ### 7.3 Containers
 

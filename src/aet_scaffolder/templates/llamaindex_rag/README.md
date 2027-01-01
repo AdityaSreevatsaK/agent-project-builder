@@ -48,7 +48,11 @@ Cloud inference is **opt-in, potentially billable** and sends prompts and retrie
 
 This is not production ready: unauthenticated HTTP, no tenancy, ACLs, rate limits, prompt-injection guarantees, telemetry, egress policy, cost budgets or production vector database. Run the API on localhost only. Synthetic records demonstrate plumbing, not enterprise retrieval correctness.
 
-The generated `app/foundation.py` writes a server-issued request ID and sanitised JSON request logs without prompts, answers, secret headers, unknown routes or client addresses. Failure responses are sanitised, and `.env` is gitignored. A generated GitHub Actions workflow exercises offline tests on Python 3.12; a non-root Docker reference is included for local development. `.aet-template.json` allows Project Doctor to check project structure and syntax without importing the project.
+The generated `app/foundation.py` writes a server-issued request ID and sanitised JSON request logs without prompts, answers, secret headers, query strings, unknown routes or client addresses. Failure responses are sanitised, and `.env` is gitignored. A generated GitHub Actions workflow exercises offline tests on Python 3.12; a non-root Docker reference is included for local development. `.aet-template.json` allows Project Doctor to check project structure and syntax without importing the project.
+
+Uvicorn's own access log is switched off for every start command, because it records client addresses and query strings. Its debug output is off for the same reason. If you mount this app in a larger one, this also applies to the other routes in that process.
+
+Invalid input returns HTTP 422 with the affected field and the reason, never the submitted text or unknown field names. Request bodies over 64 KiB return HTTP 413 without being read in full. If you allow longer questions, raise `_MAX_BODY_BYTES` in `app/foundation.py` as well.
 
 ## Optional hardened security profile
 
